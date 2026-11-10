@@ -1,0 +1,28 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../blueplm-site"
+		},
+		{
+			"path": "../blueplm-ext-google-drive"
+		},
+		{
+			"path": "../../../AppData/Roaming/blue-plm/logs"
+		},
+		{
+			"path": "../offline-solidworks-api-docs"
+		},
+		{
+			"path": "../codestack"
+		},
+		{
+			"path": "../../../../../ProgramData/SOLIDWORKS/SOLIDWORKS Inspection 2026 Standalone"
+		}
+	],
+	"settings": {
+		"git.ignoreLimitWarning": true
+	}
+}

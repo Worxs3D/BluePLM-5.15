@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>BluePLM (render perf)</title>
+    <style>
+      html, body {
+        background-color: #1e1e1e;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <!-- Render-performance boot, CI only: emitted by the perf build alone (src/perf/app/boot.ts). -->
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/perf/app/main.ts"></script>
+  </body>
+</html>
+

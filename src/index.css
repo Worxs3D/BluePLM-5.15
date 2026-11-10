@@ -1,0 +1,2355 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tengwar Elvish Font - Easter Egg */
+@font-face {
+  font-family: 'Tengwar';
+  src: url('/fonts/TengwarAnnatar.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Elvish (Sindarin) Mode - Maximum Unusability! */
+[data-language="sindarin"] {
+  font-family: 'Tengwar', 'Plus Jakarta Sans', sans-serif !important;
+}
+
+[data-language="sindarin"] * {
+  font-family: 'Tengwar', 'Plus Jakarta Sans', sans-serif !important;
+}
+
+/* Keep monospace fonts for code/terminal even in Elvish mode */
+[data-language="sindarin"] .font-mono,
+[data-language="sindarin"] code,
+[data-language="sindarin"] pre {
+  font-family: 'Tengwar', 'JetBrains Mono', monospace !important;
+}
+
+/* Make Elvish text slightly larger for better readability of the glyphs */
+[data-language="sindarin"] {
+  font-size: 15px;
+  letter-spacing: 0.5px;
+}
+
+/* Keep language selector dropdown readable even in Elvish mode */
+[data-language="sindarin"] [data-preserve-font],
+[data-language="sindarin"] [data-preserve-font] * {
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif !important;
+  font-size: inherit;
+  letter-spacing: normal;
+}
+
+/*
+ * UI tokens: the Claude-style neutral palette (.cursor/plans/settings-claude-aesthetic.md).
+ * Settings uses these today; the rest of the app moves to them next. Every dark theme shares the
+ * dark values; the light theme has its own.
+ */
+:root {
+  /* Native controls (checkboxes, scrollbars, date pickers) follow the theme, not the OS. */
+  color-scheme: dark;
+  --ui-bg: #1f1f1f;
+  --ui-nav: #181818;
+  --ui-scrim: rgb(0 0 0 / 0.62);
+  --ui-field: #2a2a2a;
+  --ui-search: #252525;
+  --ui-field-border: #323232;
+  --ui-hover: #2a2a2a;
+  --ui-selected: #3b3b3b;
+  --ui-selected-border: #4d4d4d;
+  --ui-border: #2e2e2e;
+  --ui-divider: #2a2a2a;
+  --ui-fg: #ececec;
+  --ui-fg-secondary: #9d9d9d;
+  --ui-fg-tertiary: #8a8a8a;
+  --ui-accent: #557dd8;
+  --ui-switch-off: #4a4a4a;
+  --ui-danger: #e5534b;
+  --ui-success: #4fb26c;
+  --ui-warning: #d6a33d;
+  --ui-font: system-ui, 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont,
+    'Helvetica Neue', Arial, sans-serif;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --ui-bg: #ffffff;
+  --ui-nav: #f7f7f7;
+  --ui-scrim: rgb(0 0 0 / 0.32);
+  --ui-field: #f4f4f4;
+  --ui-search: #efefef;
+  --ui-field-border: #dedede;
+  --ui-hover: #ededed;
+  --ui-selected: #e4e4e4;
+  --ui-selected-border: #d4d4d4;
+  --ui-border: #e5e5e5;
+  --ui-divider: #ececec;
+  --ui-fg: #1f1f1f;
+  --ui-fg-secondary: #6b6b6b;
+  --ui-fg-tertiary: #8f8f8f;
+  --ui-accent: #3a6bd6;
+  --ui-switch-off: #cfcfcf;
+  --ui-danger: #c93c37;
+  --ui-success: #2f8a4a;
+  --ui-warning: #a86d00;
+}
+
+/* VS Code Dark Modern Theme (default) */
+:root,
+[data-theme="dark"] {
+  --plm-bg: #181818;
+  --plm-bg-light: #1f1f1f;
+  --plm-bg-lighter: #252526;
+  --plm-bg-secondary: #1f1f1f;
+  --plm-sidebar: #181818;
+  --plm-activitybar: #181818;
+  --plm-panel: #181818;
+  --plm-input: #313131;
+  --plm-border: #2b2b2b;
+  --plm-border-light: #3c3c3c;
+  --plm-fg: #cccccc;
+  --plm-fg-dim: #b4b4b4;
+  --plm-fg-muted: #6e6e6e;
+  --plm-accent: #0078d4;
+  --plm-accent-hover: #1177bb;
+  --plm-accent-dim: #005a9e;
+  --plm-selection: #264f78;
+  --plm-highlight: rgba(0, 120, 212, 0.15);
+  /* Status colors */
+  --plm-success: #4ade80;
+  --plm-warning: #dcdcaa;
+  --plm-error: #f14c4c;
+  --plm-info: #3794ff;
+  /* File state colors */
+  --plm-wip: #dcdcaa;
+  --plm-released: #4ade80;
+  --plm-in-review: #3794ff;
+  --plm-obsolete: #6b7280;
+  --plm-locked: #f14c4c;
+  /* Titlebar height */
+  --titlebar-height: 30px;
+}
+
+/* Deep Blue Theme - Ocean inspired */
+[data-theme="deep-blue"] {
+  --plm-bg: #0a1929;
+  --plm-bg-light: #0d2137;
+  --plm-bg-lighter: #122a44;
+  --plm-bg-secondary: #0d2137;
+  --plm-sidebar: #0d2137;
+  --plm-activitybar: #071320;
+  --plm-panel: #0a1929;
+  --plm-input: #122a44;
+  --plm-border: #1e3a5f;
+  --plm-border-light: #2d4a6f;
+  --plm-fg: #e3f2fd;
+  --plm-fg-dim: #90caf9;
+  --plm-fg-muted: #5c8abd;
+  --plm-accent: #00b4d8;
+  --plm-accent-hover: #0096c7;
+  --plm-accent-dim: #0077b6;
+  --plm-selection: #1565c0;
+  --plm-highlight: rgba(0, 180, 216, 0.15);
+  /* Status colors */
+  --plm-success: #4ade80;
+  --plm-warning: #fbbf24;
+  --plm-error: #f87171;
+  --plm-info: #60a5fa;
+  /* File state colors */
+  --plm-wip: #fbbf24;
+  --plm-released: #4ade80;
+  --plm-in-review: #60a5fa;
+  --plm-obsolete: #6b7280;
+  --plm-locked: #f87171;
+  /* Titlebar height */
+  --titlebar-height: 30px;
+}
+
+/* VS Code Light+ Theme */
+[data-theme="light"] {
+  --plm-bg: #ffffff;
+  --plm-bg-light: #f3f3f3;
+  --plm-bg-lighter: #e8e8e8;
+  --plm-bg-secondary: #f3f3f3;
+  --plm-sidebar: #f3f3f3;
+  --plm-activitybar: #f0f0f0;
+  --plm-panel: #ffffff;
+  --plm-input: #ffffff;
+  --plm-border: #e0e0e0;
+  --plm-border-light: #c8c8c8;
+  --plm-fg: #333333;
+  --plm-fg-dim: #444444;
+  --plm-fg-muted: #717171;
+  --plm-accent: #0078d4;
+  --plm-accent-hover: #005a9e;
+  --plm-accent-dim: #004578;
+  --plm-selection: rgba(0, 120, 212, 0.15);
+  --plm-highlight: rgba(0, 120, 212, 0.08);
+  /* Status colors */
+  --plm-success: #388a34;
+  --plm-warning: #bf8803;
+  --plm-error: #e51400;
+  --plm-info: #0066bf;
+  /* File state colors */
+  --plm-wip: #bf8803;
+  --plm-released: #388a34;
+  --plm-in-review: #0066bf;
+  --plm-obsolete: #6b7280;
+  --plm-locked: #e51400;
+  /* Titlebar height */
+  --titlebar-height: 30px;
+}
+
+/* 🎄 Christmas Theme - Festive & Magical 🎅 */
+[data-theme="christmas"] {
+  --plm-bg: #0d1117;
+  --plm-bg-light: #161b22;
+  --plm-bg-lighter: #1c2128;
+  --plm-bg-secondary: #161b22;
+  --plm-sidebar: #0d1117;
+  --plm-activitybar: #0a0e13;
+  --plm-panel: #0d1117;
+  --plm-input: #1c2128;
+  --plm-border: #2d333b;
+  --plm-border-light: #3d444d;
+  --plm-fg: #f0f6fc;
+  --plm-fg-dim: #c9d1d9;
+  --plm-fg-muted: #8b949e;
+  --plm-accent: #c41e3a; /* Christmas red */
+  --plm-accent-hover: #a61830;
+  --plm-accent-dim: #8b1428;
+  --plm-selection: rgba(255, 255, 255, 0.12); /* Greyscale - red was confusing */
+  --plm-highlight: rgba(255, 255, 255, 0.06);
+  /* Christmas status colors */
+  --plm-success: #2ea043; /* Christmas green */
+  --plm-warning: #d4a72c; /* Gold */
+  --plm-error: #f85149;
+  --plm-info: #58a6ff;
+  /* File state colors */
+  --plm-wip: #d4a72c;
+  --plm-released: #2ea043;
+  --plm-in-review: #58a6ff;
+  --plm-obsolete: #6e7681;
+  --plm-locked: #f85149;
+  /* Titlebar height */
+  --titlebar-height: 30px;
+  /* Christmas special colors */
+  --christmas-red: #c41e3a;
+  --christmas-green: #2ea043;
+  --christmas-gold: #d4a72c;
+  --christmas-snow: #f0f6fc;
+  --christmas-pine: #1a4d2e;
+}
+
+/* Christmas theme scrollbar */
+[data-theme="christmas"] ::-webkit-scrollbar-thumb {
+  background: rgba(196, 30, 58, 0.55);
+}
+
+[data-theme="christmas"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(196, 30, 58, 0.8);
+}
+
+/* 🎄 Christmas Theme UI Enhancements 🎅 */
+
+/* Activity bar icons - Christmas red glow */
+[data-theme="christmas"] .activity-bar button.active,
+[data-theme="christmas"] .activity-bar button:hover {
+  color: #c41e3a;
+}
+
+[data-theme="christmas"] .activity-bar button.active::before {
+  background: #c41e3a;
+}
+
+/* Activity bar selected item text and icon */
+[data-theme="christmas"] .activity-bar button.active svg,
+[data-theme="christmas"] .activity-bar button:hover svg {
+  color: #c41e3a;
+}
+
+/* Top logo/brand accent - Christmas red */
+[data-theme="christmas"] .text-plm-accent {
+  color: #c41e3a !important;
+}
+
+/* Sidebar tree item selected - preserve text color */
+[data-theme="christmas"] .tree-item.selected > span:not(.tree-item-icon),
+[data-theme="christmas"] .sidebar-item.selected > span {
+  color: #f0f6fc;
+}
+/* Note: SVG icons keep their semantic colors (success green, info blue, etc.) */
+
+/* Sidebar header bar - Christmas RED */
+[data-theme="christmas"] .sidebar-header {
+  background: linear-gradient(180deg, #8b1428 0%, #6b1020 100%);
+  color: #f0f6fc;
+}
+
+/* Breadcrumb/Toolbar bar - Christmas RED */
+[data-theme="christmas"] .bg-plm-bg-light {
+  background: linear-gradient(180deg, #8b1428 0%, #6b1020 100%) !important;
+}
+
+/* Column headers - Christmas GREEN background */
+[data-theme="christmas"] .file-table th {
+  background: linear-gradient(180deg, #1a4d2e 0%, #143d24 100%);
+  color: #f0f6fc;
+  border-bottom-color: #2ea043;
+}
+
+[data-theme="christmas"] .file-table th:hover {
+  background: linear-gradient(180deg, #1f5c36 0%, #1a4d2e 100%);
+}
+
+/* Active tab with red */
+[data-theme="christmas"] .tab.active {
+  border-bottom-color: #c41e3a;
+  color: #f87171;
+}
+
+/* Primary buttons stay red (Christmas red) */
+[data-theme="christmas"] .btn-primary {
+  background: linear-gradient(135deg, #c41e3a 0%, #a61830 100%);
+}
+
+[data-theme="christmas"] .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #d42a46 0%, #c41e3a 100%);
+}
+
+/* Selection highlights - neutral greyscale (red is confusing) */
+[data-theme="christmas"] .file-table tr.selected,
+[data-theme="christmas"] .tree-item.selected,
+[data-theme="christmas"] .sidebar-item.selected {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Hover with subtle greyscale */
+[data-theme="christmas"] .file-table tr:hover:not(.selected),
+[data-theme="christmas"] .tree-item:hover:not(.selected),
+[data-theme="christmas"] .sidebar-item:hover:not(.selected) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Context menu hover - neutral greyscale */
+[data-theme="christmas"] .context-menu-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Input focus ring red */
+[data-theme="christmas"] input:focus,
+[data-theme="christmas"] textarea:focus,
+[data-theme="christmas"] select:focus {
+  border-color: #c41e3a;
+}
+
+/* Sidebar header area with subtle red warmth */
+[data-theme="christmas"] .bg-plm-sidebar {
+  background: linear-gradient(180deg, #0d1117 0%, #110d0f 100%);
+}
+
+/* Panel headers with red accent */
+[data-theme="christmas"] .panel-header {
+  background: rgba(196, 30, 58, 0.15);
+}
+
+/* Vault icon - icy blue instead of red (red looks like error) */
+[data-theme="christmas"] .vault-icon {
+  color: #58a6ff !important; /* Christmas ice blue */
+}
+
+[data-theme="christmas"] .vault-icon-bg {
+  background: rgba(88, 166, 255, 0.2) !important; /* Christmas ice blue bg */
+}
+
+
+/* 🎃 Halloween Theme - Spooky & Atmospheric 👻 */
+[data-theme="halloween"] {
+  --plm-bg: #0d0d0d;
+  --plm-bg-light: #1a1a1a;
+  --plm-bg-lighter: #242424;
+  --plm-bg-secondary: #1a1a1a;
+  --plm-sidebar: #0d0d0d;
+  --plm-activitybar: #080808;
+  --plm-panel: #0d0d0d;
+  --plm-input: #1f1f1f;
+  --plm-border: #2d2d2d;
+  --plm-border-light: #3d3d3d;
+  --plm-fg: #e8e8e8;
+  --plm-fg-dim: #b0b0b0;
+  --plm-fg-muted: #6b6b6b;
+  --plm-accent: #ff6b2b; /* Pumpkin orange */
+  --plm-accent-hover: #ff5500;
+  --plm-accent-dim: #cc5522;
+  --plm-selection: rgba(255, 107, 43, 0.25);
+  --plm-highlight: rgba(255, 107, 43, 0.12);
+  /* Halloween status colors */
+  --plm-success: #50fa7b; /* Ghostly green */
+  --plm-warning: #ffb86c; /* Candy corn orange */
+  --plm-error: #ff5555; /* Blood red */
+  --plm-info: #8be9fd; /* Ghostly cyan */
+  /* File state colors */
+  --plm-wip: #ffb86c;
+  --plm-released: #50fa7b;
+  --plm-in-review: #8be9fd;
+  --plm-obsolete: #6b6b6b;
+  --plm-locked: #ff5555;
+  /* Titlebar height */
+  --titlebar-height: 30px;
+  /* Halloween special colors */
+  --halloween-orange: #ff6b2b;
+  --halloween-purple: #bd93f9;
+  --halloween-green: #50fa7b;
+  --halloween-black: #0d0d0d;
+  --halloween-blood: #8b0000;
+}
+
+/* Halloween theme scrollbar */
+[data-theme="halloween"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 107, 43, 0.55);
+}
+
+[data-theme="halloween"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 107, 43, 0.8);
+}
+
+/* 🎃 Halloween Theme UI Enhancements 👻 */
+
+/* Sidebar header bar - Spooky purple */
+[data-theme="halloween"] .sidebar-header {
+  background: linear-gradient(180deg, #1a0a2e 0%, #150826 100%);
+  color: #e8e8e8;
+}
+
+/* Breadcrumb/Toolbar bar - Dark purple */
+[data-theme="halloween"] .bg-plm-bg-light {
+  background: linear-gradient(180deg, #1a0a2e 0%, #150826 100%) !important;
+}
+
+/* Column headers - Dark purple background */
+[data-theme="halloween"] .file-table th {
+  background: linear-gradient(180deg, #1a0a2e 0%, #12061f 100%);
+  color: #e8e8e8;
+  border-bottom-color: #bd93f9;
+}
+
+[data-theme="halloween"] .file-table th:hover {
+  background: linear-gradient(180deg, #220d3a 0%, #1a0a2e 100%);
+}
+
+/* Active tab with purple */
+[data-theme="halloween"] .tab.active {
+  border-bottom-color: #bd93f9;
+  color: #bd93f9;
+}
+
+/* Primary buttons stay orange (Pumpkin) */
+[data-theme="halloween"] .btn-primary {
+  background: linear-gradient(135deg, #ff6b2b 0%, #cc5522 100%);
+}
+
+[data-theme="halloween"] .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ff7a40 0%, #ff6b2b 100%);
+}
+
+/* Selection highlights with purple tint */
+[data-theme="halloween"] .file-table tr.selected,
+[data-theme="halloween"] .tree-item.selected {
+  background: rgba(189, 147, 249, 0.2);
+}
+
+/* Hover with subtle purple */
+[data-theme="halloween"] .file-table tr:hover:not(.selected),
+[data-theme="halloween"] .tree-item:hover:not(.selected) {
+  background: rgba(189, 147, 249, 0.1);
+}
+
+/* Context menu hover */
+[data-theme="halloween"] .context-menu-item:hover {
+  background: rgba(189, 147, 249, 0.25);
+}
+
+/* Input focus ring purple */
+[data-theme="halloween"] input:focus,
+[data-theme="halloween"] textarea:focus,
+[data-theme="halloween"] select:focus {
+  border-color: #bd93f9;
+}
+
+/* Sidebar header area with subtle purple */
+[data-theme="halloween"] .bg-plm-sidebar {
+  background: linear-gradient(180deg, #0d0d0d 0%, #0f0a14 100%);
+}
+
+/* Panel headers with purple accent */
+[data-theme="halloween"] .panel-header {
+  background: rgba(189, 147, 249, 0.1);
+}
+
+
+/* 💜 Kenneth Theme - Royal Purple Elegance 👑 */
+[data-theme="kenneth"] {
+  --plm-bg: #120a1c;
+  --plm-bg-light: #1a1028;
+  --plm-bg-lighter: #231435;
+  --plm-bg-secondary: #1a1028;
+  --plm-sidebar: #120a1c;
+  --plm-activitybar: #0d0714;
+  --plm-panel: #120a1c;
+  --plm-input: #1f1330;
+  --plm-border: #2d1f45;
+  --plm-border-light: #3d2a5f;
+  --plm-fg: #e8e0f0;
+  --plm-fg-dim: #c4b8d8;
+  --plm-fg-muted: #7a6b92;
+  --plm-accent: #a855f7; /* Vivid purple */
+  --plm-accent-hover: #9333ea;
+  --plm-accent-dim: #7c3aed;
+  --plm-selection: rgba(168, 85, 247, 0.25);
+  --plm-highlight: rgba(168, 85, 247, 0.12);
+  /* Status colors */
+  --plm-success: #4ade80;
+  --plm-warning: #fbbf24;
+  --plm-error: #f87171;
+  --plm-info: #c084fc; /* Purple-tinted info */
+  /* File state colors */
+  --plm-wip: #fbbf24;
+  --plm-released: #4ade80;
+  --plm-in-review: #c084fc;
+  --plm-obsolete: #6b7280;
+  --plm-locked: #f87171;
+  /* Titlebar height */
+  --titlebar-height: 30px;
+  /* Kenneth special colors */
+  --kenneth-purple: #a855f7;
+  --kenneth-violet: #8b5cf6;
+  --kenneth-lavender: #c4b5fd;
+  --kenneth-deep: #120a1c;
+  --kenneth-gold: #fbbf24;
+}
+
+/* Kenneth theme scrollbar */
+[data-theme="kenneth"] ::-webkit-scrollbar-thumb {
+  background: rgba(168, 85, 247, 0.55);
+}
+
+[data-theme="kenneth"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.8);
+}
+
+/* 💜 Kenneth Theme UI Enhancements 👑 */
+
+/* Activity bar icons - Purple glow */
+[data-theme="kenneth"] .activity-bar button.active,
+[data-theme="kenneth"] .activity-bar button:hover {
+  color: #a855f7;
+}
+
+[data-theme="kenneth"] .activity-bar button.active::before {
+  background: #a855f7;
+}
+
+/* Activity bar selected item text and icon */
+[data-theme="kenneth"] .activity-bar button.active svg,
+[data-theme="kenneth"] .activity-bar button:hover svg {
+  color: #a855f7;
+}
+
+/* Top logo/brand accent - Purple */
+[data-theme="kenneth"] .text-plm-accent {
+  color: #a855f7 !important;
+}
+
+/* Sidebar tree item selected - preserve text color */
+[data-theme="kenneth"] .tree-item.selected > span:not(.tree-item-icon),
+[data-theme="kenneth"] .sidebar-item.selected > span {
+  color: #e8e0f0;
+}
+/* Note: SVG icons keep their semantic colors (success green, info blue, etc.) */
+
+/* Sidebar header bar - Deep purple gradient */
+[data-theme="kenneth"] .sidebar-header {
+  background: linear-gradient(180deg, #2d1f45 0%, #231435 100%);
+  color: #e8e0f0;
+}
+
+/* Breadcrumb/Toolbar bar - Purple gradient */
+[data-theme="kenneth"] .bg-plm-bg-light {
+  background: linear-gradient(180deg, #231435 0%, #1a1028 100%) !important;
+}
+
+/* Column headers - Purple gradient background */
+[data-theme="kenneth"] .file-table th {
+  background: linear-gradient(180deg, #2d1f45 0%, #231435 100%);
+  color: #e8e0f0;
+  border-bottom-color: #a855f7;
+}
+
+[data-theme="kenneth"] .file-table th:hover {
+  background: linear-gradient(180deg, #3d2a5f 0%, #2d1f45 100%);
+}
+
+/* Active tab with purple */
+[data-theme="kenneth"] .tab.active {
+  border-bottom-color: #a855f7;
+  color: #c084fc;
+}
+
+/* Primary buttons - Purple gradient */
+[data-theme="kenneth"] .btn-primary {
+  background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+}
+
+[data-theme="kenneth"] .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c084fc 0%, #a855f7 100%);
+}
+
+/* Selection highlights with purple tint */
+[data-theme="kenneth"] .file-table tr.selected,
+[data-theme="kenneth"] .tree-item.selected,
+[data-theme="kenneth"] .sidebar-item.selected,
+[data-theme="kenneth"] [class*="selected"] {
+  background: rgba(168, 85, 247, 0.25) !important;
+}
+
+/* Hover with subtle purple */
+[data-theme="kenneth"] .file-table tr:hover:not(.selected),
+[data-theme="kenneth"] .tree-item:hover:not(.selected),
+[data-theme="kenneth"] .sidebar-item:hover:not(.selected),
+[data-theme="kenneth"] .activity-bar button:hover,
+[data-theme="kenneth"] .bg-plm-activitybar button:hover {
+  background: rgba(168, 85, 247, 0.15);
+}
+
+/* Context menu hover */
+[data-theme="kenneth"] .context-menu-item:hover {
+  background: rgba(168, 85, 247, 0.25);
+}
+
+/* Input focus ring purple */
+[data-theme="kenneth"] input:focus,
+[data-theme="kenneth"] textarea:focus,
+[data-theme="kenneth"] select:focus {
+  border-color: #a855f7;
+}
+
+/* Sidebar area with subtle purple warmth */
+[data-theme="kenneth"] .bg-plm-sidebar {
+  background: linear-gradient(180deg, #120a1c 0%, #0f0816 100%);
+}
+
+/* Panel headers with purple accent */
+[data-theme="kenneth"] .panel-header {
+  background: rgba(168, 85, 247, 0.12);
+}
+
+
+/* 🌤️ Weather Theme - Dynamic Local Weather */
+/* Base weather theme - defaults to "clear day" style */
+/* Colors are dynamically overridden by WeatherEffects component */
+[data-theme="weather"] {
+  --plm-bg: #1c1916;
+  --plm-bg-light: #252019;
+  --plm-bg-lighter: #2e281f;
+  --plm-bg-secondary: #252019;
+  --plm-sidebar: #1c1916;
+  --plm-activitybar: #161310;
+  --plm-panel: #1c1916;
+  --plm-input: #2e281f;
+  --plm-border: #3d3425;
+  --plm-border-light: #4a4030;
+  --plm-fg: #fef3c7;
+  --plm-fg-dim: #d4c7a5;
+  --plm-fg-muted: #8b8060;
+  --plm-accent: #f59e0b;
+  --plm-accent-hover: #d97706;
+  --plm-accent-dim: #b45309;
+  --plm-selection: rgba(245, 158, 11, 0.3);
+  --plm-highlight: rgba(245, 158, 11, 0.15);
+  /* Status colors */
+  --plm-success: #4ade80;
+  --plm-warning: #fbbf24;
+  --plm-error: #f87171;
+  --plm-info: #f59e0b;
+  /* File state colors */
+  --plm-wip: #fbbf24;
+  --plm-released: #4ade80;
+  --plm-in-review: #f59e0b;
+  --plm-obsolete: #6b7280;
+  --plm-locked: #f87171;
+  /* Titlebar height */
+  --titlebar-height: 30px;
+  /* Smooth color transitions for weather changes */
+  transition: 
+    --plm-bg 0.8s ease-out,
+    --plm-bg-light 0.8s ease-out,
+    --plm-accent 0.8s ease-out,
+    --plm-fg 0.8s ease-out;
+}
+
+/* Weather theme scrollbar - adapts to accent color */
+[data-theme="weather"] ::-webkit-scrollbar-thumb {
+  background: var(--plm-accent);
+  opacity: 0.4;
+}
+
+[data-theme="weather"] ::-webkit-scrollbar-thumb:hover {
+  opacity: 0.8;
+}
+
+/* Weather theme smooth transitions for all elements */
+[data-theme="weather"] * {
+  transition: 
+    background-color 0.5s ease-out,
+    border-color 0.5s ease-out,
+    color 0.3s ease-out;
+}
+
+/* Weather-specific UI enhancements */
+
+/* Rainy weather - subtle blue accent on headers */
+[data-weather="rain"] .file-table th,
+[data-weather="heavy-rain"] .file-table th,
+[data-weather="drizzle"] .file-table th {
+  background: linear-gradient(180deg, var(--plm-bg-light) 0%, rgba(6, 182, 212, 0.1) 100%);
+}
+
+/* Snowy weather - frosty glass effect */
+[data-weather="snow"] .file-table th,
+[data-weather="heavy-snow"] .file-table th {
+  background: linear-gradient(180deg, var(--plm-bg-light) 0%, rgba(125, 211, 252, 0.1) 100%);
+}
+
+/* Thunderstorm - electric purple accent */
+[data-weather="thunderstorm"] .file-table th {
+  background: linear-gradient(180deg, var(--plm-bg-light) 0%, rgba(168, 85, 247, 0.1) 100%);
+}
+
+/* Sunny day - warm golden accent */
+[data-weather="clear"][data-weather-day="true"] .file-table th {
+  background: linear-gradient(180deg, var(--plm-bg-light) 0%, rgba(245, 158, 11, 0.08) 100%);
+}
+
+/* Clear night - soft violet accent */
+[data-weather="clear"][data-weather-day="false"] .file-table th {
+  background: linear-gradient(180deg, var(--plm-bg-light) 0%, rgba(139, 92, 246, 0.08) 100%);
+}
+
+/* Cloudy - subtle grey tint */
+[data-weather="cloudy"] .file-table th,
+[data-weather="overcast"] .file-table th {
+  background: linear-gradient(180deg, var(--plm-bg-light) 0%, rgba(100, 116, 139, 0.08) 100%);
+}
+
+/* Fog - misty ethereal effect */
+[data-weather="fog"] .file-table th {
+  background: linear-gradient(180deg, var(--plm-bg-light) 0%, rgba(120, 168, 196, 0.08) 100%);
+}
+
+/* Weather-based hover effects */
+[data-theme="weather"] .tree-item:hover {
+  background: var(--plm-highlight);
+}
+
+[data-theme="weather"] .file-table tr:hover:not(.selected) {
+  background: var(--plm-highlight);
+}
+
+/* Weather selection colors */
+[data-theme="weather"] .file-table tr.selected,
+[data-theme="weather"] .tree-item.selected {
+  background: var(--plm-selection);
+}
+
+/* Weather context menu */
+[data-theme="weather"] .context-menu-item:hover {
+  background: var(--plm-selection);
+}
+
+/* Weather input focus */
+[data-theme="weather"] input:focus,
+[data-theme="weather"] textarea:focus,
+[data-theme="weather"] select:focus {
+  border-color: var(--plm-accent);
+}
+
+/* Weather primary buttons */
+[data-theme="weather"] .btn-primary {
+  background: var(--plm-accent);
+}
+
+[data-theme="weather"] .btn-primary:hover:not(:disabled) {
+  background: var(--plm-accent-hover);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13px;
+  color: var(--plm-fg);
+  background-color: var(--plm-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--plm-accent);
+  opacity: 0.45;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  opacity: 0.7;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Hide scrollbar but keep functionality */
+.scrollbar-hidden {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+/* Theme-aware scrollbar colors */
+[data-theme="dark"] ::-webkit-scrollbar-thumb,
+:root ::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.55);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover,
+:root ::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.8);
+}
+
+[data-theme="deep-blue"] ::-webkit-scrollbar-thumb {
+  background: rgba(0, 180, 216, 0.45);
+}
+
+[data-theme="deep-blue"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 180, 216, 0.7);
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: rgba(100, 100, 100, 0.45);
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 100, 100, 0.7);
+}
+
+/* Light mode - increase contrast for inline buttons and UI elements */
+/* Replace near-invisible white/10 backgrounds with visible dark alternatives */
+[data-theme="light"] .bg-white\/10 {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="light"] .hover\:bg-orange-400\/30:hover {
+  background-color: rgba(251, 146, 60, 0.35) !important;
+}
+
+[data-theme="light"] .hover\:bg-sky-400\/30:hover {
+  background-color: rgba(56, 189, 248, 0.35) !important;
+}
+
+[data-theme="light"] .hover\:bg-purple-500\/20:hover {
+  background-color: rgba(168, 85, 247, 0.3) !important;
+}
+
+[data-theme="light"] .hover\:bg-emerald-400\/30:hover,
+[data-theme="light"] .bg-emerald-400\/30 {
+  background-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+[data-theme="light"] .bg-orange-400\/30 {
+  background-color: rgba(251, 146, 60, 0.35) !important;
+}
+
+[data-theme="light"] .bg-sky-400\/30 {
+  background-color: rgba(56, 189, 248, 0.35) !important;
+}
+
+[data-theme="light"] .bg-sky-400\/20 {
+  background-color: rgba(56, 189, 248, 0.3) !important;
+}
+
+[data-theme="light"] .bg-purple-500\/20 {
+  background-color: rgba(168, 85, 247, 0.3) !important;
+}
+
+[data-theme="light"] .bg-plm-success\/20 {
+  background-color: rgba(56, 138, 52, 0.25) !important;
+}
+
+/* Light mode avatar backgrounds - more visible */
+[data-theme="light"] .bg-plm-accent\/30 {
+  background-color: rgba(0, 120, 212, 0.2) !important;
+}
+
+[data-theme="light"] .bg-plm-warning\/30 {
+  background-color: rgba(191, 136, 3, 0.25) !important;
+}
+
+/* Light mode highlight/selection backgrounds */
+[data-theme="light"] .bg-plm-bg-light {
+  background-color: #e8e8e8 !important;
+}
+
+[data-theme="light"] .bg-plm-highlight {
+  background-color: rgba(0, 120, 212, 0.12) !important;
+}
+
+/* Light mode text colors - ensure visibility */
+[data-theme="light"] .text-plm-success {
+  color: #2d7a2d !important;
+}
+
+[data-theme="light"] .text-orange-400 {
+  color: #c2410c !important;
+}
+
+[data-theme="light"] .text-emerald-400 {
+  color: #059669 !important;
+}
+
+[data-theme="light"] .text-purple-400 {
+  color: #7c3aed !important;
+}
+
+[data-theme="light"] .text-amber-400 {
+  color: #b45309 !important;
+}
+
+[data-theme="light"] .text-sky-400 {
+  color: #0284c7 !important;
+}
+
+[data-theme="light"] .text-rose-400 {
+  color: #be123c !important;
+}
+
+[data-theme="light"] .text-violet-400 {
+  color: #7c3aed !important;
+}
+
+[data-theme="light"] .text-indigo-400 {
+  color: #4f46e5 !important;
+}
+
+[data-theme="light"] .text-cyan-400 {
+  color: #0891b2 !important;
+}
+
+[data-theme="light"] .text-green-400 {
+  color: #16a34a !important;
+}
+
+[data-theme="light"] .text-green-500 {
+  color: #15803d !important;
+}
+
+[data-theme="light"] .text-blue-400 {
+  color: #2563eb !important;
+}
+
+[data-theme="light"] .text-red-400 {
+  color: #dc2626 !important;
+}
+
+[data-theme="light"] .text-yellow-400 {
+  color: #ca8a04 !important;
+}
+
+/* Fallback avatars (AVATAR_COLORS in src/lib/utils/avatar.ts): the -300 initials are made for a
+   dark page and vanish on a light one. Scoped to the pair, so other -300 text is untouched. */
+[data-theme="light"] .bg-blue-500\/40.text-blue-300 {
+  color: #1d4ed8 !important;
+}
+
+[data-theme="light"] .bg-emerald-500\/40.text-emerald-300 {
+  color: #047857 !important;
+}
+
+[data-theme="light"] .bg-amber-500\/40.text-amber-300 {
+  color: #b45309 !important;
+}
+
+[data-theme="light"] .bg-rose-500\/40.text-rose-300 {
+  color: #be123c !important;
+}
+
+[data-theme="light"] .bg-violet-500\/40.text-violet-300 {
+  color: #6d28d9 !important;
+}
+
+[data-theme="light"] .bg-cyan-500\/40.text-cyan-300 {
+  color: #0e7490 !important;
+}
+
+[data-theme="light"] .bg-orange-500\/40.text-orange-300 {
+  color: #c2410c !important;
+}
+
+[data-theme="light"] .bg-pink-500\/40.text-pink-300 {
+  color: #be185d !important;
+}
+
+/* Light mode background colors - increase visibility */
+[data-theme="light"] .bg-amber-500\/20,
+[data-theme="light"] .bg-amber-400\/20 {
+  background-color: rgba(217, 119, 6, 0.2) !important;
+}
+
+[data-theme="light"] .bg-sky-500\/20 {
+  background-color: rgba(14, 165, 233, 0.25) !important;
+}
+
+[data-theme="light"] .bg-rose-500\/20 {
+  background-color: rgba(225, 29, 72, 0.2) !important;
+}
+
+[data-theme="light"] .bg-violet-500\/20 {
+  background-color: rgba(139, 92, 246, 0.25) !important;
+}
+
+[data-theme="light"] .bg-indigo-500\/20 {
+  background-color: rgba(99, 102, 241, 0.25) !important;
+}
+
+[data-theme="light"] .bg-cyan-500\/20 {
+  background-color: rgba(6, 182, 212, 0.25) !important;
+}
+
+[data-theme="light"] .bg-green-500\/20 {
+  background-color: rgba(34, 197, 94, 0.25) !important;
+}
+
+[data-theme="light"] .bg-blue-500\/20 {
+  background-color: rgba(59, 130, 246, 0.25) !important;
+}
+
+[data-theme="light"] .bg-red-500\/20 {
+  background-color: rgba(239, 68, 68, 0.2) !important;
+}
+
+[data-theme="light"] .bg-yellow-500\/20 {
+  background-color: rgba(234, 179, 8, 0.25) !important;
+}
+
+[data-theme="light"] .bg-emerald-500\/20 {
+  background-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+[data-theme="light"] .bg-emerald-500\/80 {
+  background-color: rgba(16, 185, 129, 0.85) !important;
+}
+
+[data-theme="light"] .bg-emerald-400 {
+  background-color: #10b981 !important;
+}
+
+[data-theme="light"] .bg-emerald-700\/70 {
+  background-color: rgba(4, 120, 87, 0.75) !important;
+}
+
+[data-theme="light"] .bg-emerald-900\/50 {
+  background-color: rgba(6, 78, 59, 0.55) !important;
+}
+
+/* Light mode - contribution history grid (needs darker colors) */
+[data-theme="light"] .bg-plm-bg-lighter {
+  background-color: #d1d5db !important;
+}
+
+::selection {
+  background-color: var(--plm-selection);
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 1px solid var(--plm-accent);
+  outline-offset: -1px;
+}
+
+/* Typography */
+.font-mono, code, pre {
+  font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', 'Monaco', monospace;
+}
+
+/* Button reset */
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Input styling */
+input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--plm-fg);
+  background: var(--plm-input);
+  border: 1px solid var(--plm-border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  transition: border-color 0.15s ease;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--plm-accent);
+  outline: none;
+}
+
+input::placeholder {
+  color: var(--plm-fg-muted);
+}
+
+/* The settings window is an empty page (no doctype), so it renders in quirks mode, where tables
+   do not inherit font or colour. `:where` keeps this below any class set on a table. */
+:where([data-settings-window]) table {
+  color: inherit;
+  font-size: inherit;
+  font-style: inherit;
+  font-variant: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  white-space: inherit;
+}
+
+/* Titlebar drag regions */
+.titlebar-drag-region {
+  -webkit-app-region: drag;
+}
+
+.titlebar-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* File browser table styling */
+.file-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.file-table th {
+  background: var(--plm-bg-light);
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--plm-fg-dim);
+  border-bottom: 1px solid var(--plm-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-table th:hover {
+  background: var(--plm-bg-lighter);
+}
+
+.file-table th.sortable {
+  cursor: pointer;
+}
+
+.file-table td {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--plm-border);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+
+/* Configuration child rows (SW configs) */
+.file-table tr.config-row {
+  background: rgba(0, 0, 0, 0.15);
+  border-left: 2px solid rgba(6, 182, 212, 0.3);
+}
+
+.file-table tr.config-row:hover:not(.selected) {
+  background: rgba(6, 182, 212, 0.08);
+}
+
+.file-table tr.config-row.selected {
+  background: rgba(6, 182, 212, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(6, 182, 212, 0.3);
+}
+
+.file-table tr.config-row.selected:hover {
+  background: rgba(6, 182, 212, 0.2);
+}
+
+/* Configuration rows holding edits that are not in the document yet. The left border is the
+   signal that survives selection, whose background rule is !important. */
+.file-table tr.config-row.config-dirty {
+  background: rgba(96, 165, 250, 0.16);
+  border-left: 3px solid var(--plm-accent);
+}
+
+.file-table tr.config-row.config-dirty:hover:not(.selected) {
+  background: rgba(96, 165, 250, 0.26);
+}
+
+.file-table tr.config-row.config-dirty.selected {
+  background: rgba(96, 165, 250, 0.28) !important;
+  box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.5);
+}
+
+.file-table tr.config-row.config-dirty.selected:hover {
+  background: rgba(96, 165, 250, 0.36) !important;
+}
+
+.file-table tr.config-row.config-write-failed {
+  background: rgba(248, 113, 113, 0.16);
+  border-left: 3px solid var(--plm-error);
+}
+
+.file-table tr.config-row.config-write-failed:hover:not(.selected) {
+  background: rgba(248, 113, 113, 0.26);
+}
+
+.file-table tr.config-row.config-write-failed.selected {
+  background: rgba(248, 113, 113, 0.28) !important;
+  box-shadow: inset 0 0 0 1px rgba(252, 165, 165, 0.5);
+}
+
+.file-table tr.config-row.config-write-failed.selected:hover {
+  background: rgba(248, 113, 113, 0.36) !important;
+}
+
+.file-table tr.config-row td {
+  padding: 2px 12px;
+  border-bottom: 1px solid rgba(var(--plm-border), 0.3);
+}
+
+.file-table tr.config-row input {
+  background: transparent;
+}
+
+.file-table tr.config-row input:focus {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.file-table tr {
+  transition: background-color 0.1s ease;
+  cursor: default;
+}
+
+.file-table tbody tr {
+  cursor: pointer;
+}
+
+.file-table tr:hover:not(.selected) {
+  background: var(--plm-highlight);
+}
+
+/* Disable row hover and native drag during box selection */
+.file-table.selecting,
+.selecting {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.file-table.selecting tr {
+  pointer-events: none;
+}
+
+.file-table.selecting tr:hover {
+  background: transparent;
+}
+
+.file-table.selecting tr.selected {
+  background: var(--plm-selection) !important;
+}
+
+/* Tree view selection box behavior */
+.selecting .tree-item {
+  pointer-events: none;
+}
+
+.selecting .tree-item:hover {
+  background: transparent;
+}
+
+.selecting .tree-item.selected {
+  background: var(--plm-selection);
+}
+
+.file-table tr.selected,
+.file-table tr.selected.diff-cloud,
+.file-table tr.selected.diff-added,
+.file-table tr.selected.diff-modified,
+.file-table tr.selected.diff-moved,
+.file-table tr.selected.diff-deleted,
+.file-table tr.selected.diff-outdated,
+.file-table tr.selected.diff-deleted-remote {
+  background: var(--plm-selection) !important;
+  /* Add a subtle ring to indicate selection on diff rows */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+/* Processing state (downloading/deleting) - brighten the dimmed text */
+.file-table tr.processing {
+  color: var(--plm-fg);
+  opacity: 0.85;
+}
+
+.file-table tr.processing.diff-cloud {
+  opacity: 0.85;
+}
+
+.file-table tr.processing td {
+  color: var(--plm-fg-dim);
+  font-style: normal;
+}
+
+.file-table tr.selected:hover,
+.file-table tr.selected.diff-cloud:hover,
+.file-table tr.selected.diff-added:hover,
+.file-table tr.selected.diff-modified:hover,
+.file-table tr.selected.diff-moved:hover,
+.file-table tr.selected.diff-deleted:hover,
+.file-table tr.selected.diff-outdated:hover,
+.file-table tr.selected.diff-deleted-remote:hover {
+  background: var(--plm-selection) !important;
+  /* Combine selection ring (1px) with brightening overlay for hover feedback */
+  box-shadow: 
+    inset 0 0 0 1px rgba(255, 255, 255, 0.20),
+    inset 0 0 0 1000px rgba(255, 255, 255, 0.06);
+}
+
+/* Drag target styling for folder drop */
+.file-table tr.drag-target {
+  background: rgba(59, 130, 246, 0.25) !important;
+  outline: 2px dashed var(--plm-accent);
+  outline-offset: -2px;
+}
+
+/* Column resize handle */
+.column-resize-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.column-resize-handle:hover,
+.column-resize-handle.resizing {
+  background: var(--plm-accent);
+}
+
+/* Checkout indicator */
+.checkout-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--plm-error);
+}
+
+.checkout-indicator.mine {
+  background: rgba(0, 180, 216, 0.15);
+  color: var(--plm-accent);
+}
+
+/* Details panel - allow text selection for copy/paste */
+.details-panel,
+.sw-preview-panel {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.details-panel input,
+.details-panel textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Tree view styling */
+.tree-item {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background-color 0.1s ease;
+  user-select: none;
+  /* CSS containment reduces reflow/repaint scope for better performance. `inline-size` also makes
+     each row a container query context (its width tracks the tree width), which drives the
+     width-based hiding of the low-priority "notify users" cluster below. */
+  contain: layout style;
+  container-type: inline-size;
+  /* GPU acceleration hints for virtualized rows */
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+/* The folder/vault "notify other users" cluster (other users' checkout avatars + bell) is rarely
+   used and takes a lot of width. Hide it when the row is too narrow to show it without crowding the
+   name; it reappears as soon as the tree is widened past this threshold. Wrapper class is set in
+   InlineActionButtons.tsx; the container is `.tree-item` (rows) / `.vault-tree-row` (vault header). */
+@container (max-width: 360px) {
+  .folder-notify-cluster {
+    display: none;
+  }
+}
+
+/* GPU acceleration for virtualized list positioning */
+/* Forces GPU layer for smooth scrolling in react-window/virtualized lists */
+[style*="transform: translateY"] {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* =============================================
+   TREE ITEM ACTION BUTTONS - ALWAYS VISIBLE
+   Buttons are always visible (subtle at 0.5 opacity)
+   Full opacity on hover/selection for better feedback
+   Fast transitions (0.05s) for snappy feel
+   ============================================= */
+
+/* File action buttons - always visible but subtle */
+.tree-item > .truncate ~ button {
+  opacity: 0.5;
+  transition: opacity 0.05s ease-out;
+  pointer-events: auto;
+  /* CSS containment for isolated layout/paint - improves performance */
+  contain: layout style paint;
+}
+
+/* Folder action buttons and checkout indicators - always visible but subtle */
+.tree-item > .truncate ~ span.flex {
+  opacity: 0.5;
+  transition: opacity 0.05s ease-out;
+  pointer-events: auto;
+  /* CSS containment for isolated layout/paint - improves performance */
+  contain: layout style paint;
+}
+
+/* Full opacity on tree item hover */
+.tree-item:hover > .truncate ~ button,
+.tree-item:hover > .truncate ~ span.flex {
+  opacity: 1;
+}
+
+/* Full opacity for selected items */
+.tree-item.selected > .truncate ~ button,
+.tree-item.selected > .truncate ~ span.flex {
+  opacity: 1;
+}
+
+/* Full opacity when item is the current folder */
+.tree-item.current-folder > .truncate ~ button,
+.tree-item.current-folder > .truncate ~ span.flex {
+  opacity: 1;
+}
+
+/* Always show loading spinners (SVG elements) during processing */
+.tree-item > .truncate ~ svg {
+  opacity: 1;
+}
+
+/* Full opacity when processing (shows spinner) */
+.tree-item.processing > .truncate ~ button,
+.tree-item.processing > .truncate ~ span.flex,
+.tree-item.processing > .truncate ~ svg {
+  opacity: 1;
+}
+
+.tree-item:hover {
+  background: var(--plm-highlight);
+}
+
+.tree-item.selected {
+  background: var(--plm-selection);
+}
+
+.tree-item.current-folder {
+  background: var(--plm-selection);
+  border-left: 2px solid var(--plm-accent);
+}
+
+.tree-item.current-folder:not(.selected) {
+  background: rgba(59, 130, 246, 0.15);
+}
+
+/* Drag target styling for folder drop in explorer */
+.tree-item.drag-target {
+  background: rgba(59, 130, 246, 0.25) !important;
+  outline: 2px dashed var(--plm-accent);
+  outline-offset: -2px;
+}
+
+.tree-item.processing {
+  color: var(--plm-fg-dim);
+  opacity: 0.85;
+}
+
+.tree-item.processing.sidebar-diff-cloud {
+  opacity: 0.85;
+}
+
+.tree-item.processing span {
+  color: var(--plm-fg-dim);
+  font-style: normal;
+}
+
+.tree-item-indent {
+  width: 16px;
+  flex-shrink: 0;
+}
+
+.tree-item-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+/* Inline action buttons */
+.inline-actions {
+  opacity: 0.5;
+  transition: opacity 150ms ease-in-out;
+}
+
+.group:hover .inline-actions,
+.group\/name:hover .inline-actions {
+  opacity: 1;
+}
+
+.inline-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease-in-out;
+}
+
+/* Panel styling */
+.panel {
+  background: var(--plm-panel);
+  border: 1px solid var(--plm-border);
+  border-radius: 6px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--plm-border);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--plm-fg-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Tab styling */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--plm-border);
+}
+
+.tab {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--plm-fg-muted);
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.tab:hover {
+  color: var(--plm-fg);
+  background: var(--plm-highlight);
+}
+
+.tab.active {
+  color: var(--plm-accent);
+  border-bottom-color: var(--plm-accent);
+}
+
+/* Context menu */
+.context-menu {
+  position: fixed;
+  min-width: 180px;
+  /* A long customised menu scrolls instead of running off the window. Flyouts are position:
+     fixed (ContextSubmenu), so this overflow does not clip them. */
+  max-height: calc(100vh - 20px);
+  overflow-y: auto;
+  background: var(--plm-bg-lighter);
+  border: 1px solid var(--plm-border);
+  border-radius: 6px;
+  padding: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  animation: fadeIn 0.1s ease;
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--plm-fg);
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+.context-menu-item:hover {
+  background: var(--plm-selection);
+}
+
+.context-menu-item.danger {
+  color: var(--plm-error);
+}
+
+.context-menu-item.danger:hover {
+  background: rgba(248, 113, 113, 0.2);
+}
+
+.context-menu-item.disabled {
+  color: var(--plm-fg-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.context-menu-item.disabled:hover {
+  background: transparent;
+}
+
+/* Toast animations */
+@keyframes slide-in {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slide-out {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in 0.2s ease-out forwards;
+}
+
+.animate-slide-out {
+  animation: slide-out 0.2s ease-in forwards;
+}
+
+.context-menu-separator {
+  height: 1px;
+  background: var(--plm-border);
+  margin: 4px 8px;
+}
+
+/* Context menu expand toggle */
+.context-menu-expand-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--plm-fg-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border-radius: 4px;
+  margin: 2px 4px;
+}
+
+.context-menu-expand-toggle:hover {
+  background: var(--plm-selection);
+  color: var(--plm-fg);
+}
+
+.context-menu-expanded-section {
+  animation: expandIn 0.15s ease-out;
+}
+
+@keyframes expandIn {
+  from {
+    opacity: 0;
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    max-height: 500px;
+  }
+}
+
+/* New folder row */
+.new-folder-row {
+  background: var(--plm-highlight);
+}
+
+.new-folder-row td {
+  padding: 4px 8px !important;
+}
+
+/* Diff status highlighting */
+/* Note: .diff-added (local-only files) intentionally has no highlight - green is reserved for server additions */
+
+.diff-modified {
+  background: rgba(251, 191, 36, 0.15) !important;
+  border-left: 3px solid var(--plm-warning) !important;
+}
+
+.diff-modified:hover:not(.selected) {
+  background: rgba(251, 191, 36, 0.30) !important;
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.35);
+}
+
+.diff-moved {
+  background: rgba(96, 165, 250, 0.15) !important;
+  border-left: 3px solid var(--plm-accent) !important;
+}
+
+.diff-moved:hover:not(.selected) {
+  background: rgba(96, 165, 250, 0.30) !important;
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.35);
+}
+
+/* moved_away is a stub, not a file: same hue as .diff-moved so the pair reads as one
+   situation, but lighter fill, a dashed rather than solid left border, and no hover-darken -
+   it is a signpost pointing at .diff-moved, never a peer status competing with it. */
+.diff-moved-away {
+  background: rgba(96, 165, 250, 0.06) !important;
+  border-left: 3px dashed rgba(96, 165, 250, 0.5) !important;
+}
+
+.diff-moved-away td {
+  color: var(--plm-fg-muted);
+  font-style: italic;
+}
+
+/* .diff-deleted styling removed - was confusing for moved files */
+
+.diff-outdated {
+  background: rgba(168, 85, 247, 0.15) !important;
+  border-left: 3px solid #a855f7 !important;
+}
+
+.diff-outdated:hover:not(.selected) {
+  background: rgba(168, 85, 247, 0.30) !important;
+  box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.35);
+}
+
+/* Deleted from server (local orphan - file exists locally but was deleted on server by another user) */
+.diff-deleted-remote {
+  background: rgba(248, 113, 113, 0.15) !important;
+  border-left: 3px solid var(--plm-error) !important;
+}
+
+.diff-deleted-remote:hover:not(.selected) {
+  background: rgba(248, 113, 113, 0.30) !important;
+  box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.35);
+}
+
+/* Cloud-only files (on server but not downloaded locally) */
+.diff-cloud {
+  opacity: 0.5;
+}
+
+.diff-cloud:hover:not(.selected) {
+  opacity: 0.7;
+  background: rgba(100, 150, 200, 0.1);
+}
+
+/* Selected rows should keep selection background regardless of diff status */
+tr.selected.diff-cloud {
+  opacity: 1;
+}
+
+.diff-cloud td {
+  color: var(--plm-fg-muted);
+  font-style: italic;
+}
+
+/* Sidebar diff highlighting */
+/* Note: .sidebar-diff-added intentionally has no highlight - green is reserved for server additions */
+
+.sidebar-diff-modified {
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.sidebar-diff-moved {
+  background: rgba(96, 165, 250, 0.1);
+}
+
+/* moved_away is a stub, not a file - fainter fill than .sidebar-diff-moved and no icon
+   treatment, so an ancestor folder that legitimately shows both counts never reads as two
+   separate problems. */
+.sidebar-diff-moved-away {
+  background: rgba(96, 165, 250, 0.05);
+}
+
+.sidebar-diff-moved-away span:not(.tree-item-icon) {
+  font-style: italic;
+  color: var(--plm-fg-muted);
+}
+
+/* .sidebar-diff-deleted styling removed - was confusing for moved files */
+
+.sidebar-diff-cloud {
+  /* No opacity on container - only text should be dimmed, not icon */
+}
+
+.sidebar-diff-cloud .tree-item-icon {
+  opacity: 1;
+}
+
+.sidebar-diff-cloud span:not(.tree-item-icon) {
+  font-style: italic;
+  color: var(--plm-fg-muted);
+}
+
+.sidebar-diff-outdated {
+  background: rgba(168, 85, 247, 0.1);
+}
+
+.sidebar-diff-deleted-remote {
+  background: rgba(248, 113, 113, 0.1);
+}
+
+/* Column drag and drop */
+.file-table th.dragging {
+  opacity: 0.5;
+}
+
+.file-table th.drag-over {
+  border-left: 2px solid var(--plm-accent);
+}
+
+.file-table th {
+  cursor: default;
+}
+
+.file-table th[draggable="true"] {
+  cursor: grab;
+}
+
+.file-table th[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.15s ease;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.2s ease;
+}
+
+.animate-pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* Loading spinner - GPU-accelerated for smooth animation during heavy JS work */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--plm-border);
+  border-top-color: var(--plm-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  /* Force GPU layer composition for jank-free animation */
+  will-change: transform;
+  transform: translateZ(0);
+  /* Prevent paint interference from sibling elements */
+  isolation: isolate;
+  contain: layout style paint;
+  /* Ensure animation persists - use visibility instead of removal */
+  animation-fill-mode: forwards;
+}
+
+/* GPU-optimized keyframes using 3D transform */
+@keyframes spin {
+  from {
+    transform: translateZ(0) rotate(0deg);
+  }
+  to {
+    transform: translateZ(0) rotate(360deg);
+  }
+}
+
+/* GPU-accelerate Tailwind's animate-spin for smooth rotation during heavy JS work */
+.animate-spin {
+  /* Force GPU layer composition - prevents main thread jank from affecting animation */
+  will-change: transform;
+  /* Isolate stacking context to prevent paint interference */
+  isolation: isolate;
+  /* Aggressive containment for rendering performance */
+  contain: layout style paint;
+}
+
+/* Utility class to pause spinner without removing from DOM (preserves GPU layer) */
+.spinner-paused {
+  animation-play-state: paused;
+}
+
+/* Tooltip */
+.tooltip {
+  position: absolute;
+  padding: 6px 10px;
+  background: var(--plm-bg-lighter);
+  border: 1px solid var(--plm-border);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--plm-fg);
+  white-space: nowrap;
+  z-index: 1000;
+  pointer-events: none;
+  animation: fadeIn 0.1s ease;
+}
+
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  text-align: center;
+  color: var(--plm-fg-muted);
+}
+
+.empty-state-icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.empty-state-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--plm-fg-dim);
+  margin-bottom: 8px;
+}
+
+.empty-state-description {
+  font-size: 13px;
+  max-width: 300px;
+}
+
+/* Button variants */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--plm-accent);
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--plm-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--plm-bg-lighter);
+  color: var(--plm-fg);
+  border: 1px solid var(--plm-border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--plm-selection);
+  border-color: var(--plm-border-light);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--plm-fg-dim);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--plm-highlight);
+  color: var(--plm-fg);
+}
+
+.btn-danger {
+  background: var(--plm-error);
+  color: white;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #ef4444;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.btn-lg {
+  padding: 12px 24px;
+  font-size: 14px;
+}
+
+/* =============================================
+   TAB BAR STYLING (Theme-aware)
+   ============================================= */
+
+/* Tab curve shadows - use CSS variable for theme awareness */
+.tab-curve-left {
+  box-shadow: 5px 0 0 0 var(--plm-bg-lighter);
+}
+
+.tab-curve-right {
+  box-shadow: -5px 0 0 0 var(--plm-bg-lighter);
+}
+
+/* Active tab background color for themes */
+.tab-active {
+  background-color: var(--plm-bg-lighter);
+}
+
+/* Light mode tab bar fixes */
+[data-theme="light"] .tab-active {
+  background-color: #ffffff !important;
+  border-top: 1px solid var(--plm-border);
+  border-left: 1px solid var(--plm-border);
+  border-right: 1px solid var(--plm-border);
+}
+
+[data-theme="light"] .tab-curve-left {
+  box-shadow: 5px 0 0 0 #ffffff;
+}
+
+[data-theme="light"] .tab-curve-right {
+  box-shadow: -5px 0 0 0 #ffffff;
+}
+
+/* Light mode crumb bar background */
+[data-theme="light"] .bg-plm-activitybar {
+  background-color: #e8e8e8;
+}
+
+/* =============================================
+   CHRISTMAS THEME TAB BAR 🎄
+   ============================================= */
+
+[data-theme="christmas"] .tab-active {
+  background: linear-gradient(180deg, #1a4d2e 0%, #143d24 100%) !important;
+  border-top: 1px solid #2ea043;
+  border-left: 1px solid #2ea043;
+  border-right: 1px solid #2ea043;
+}
+
+[data-theme="christmas"] .tab-curve-left {
+  box-shadow: 5px 0 0 0 #143d24;
+}
+
+[data-theme="christmas"] .tab-curve-right {
+  box-shadow: -5px 0 0 0 #143d24;
+}
+
+/* Christmas theme activity bar (tab bar container) */
+[data-theme="christmas"] .bg-plm-activitybar {
+  background: linear-gradient(180deg, #0a0e13 0%, #0d1117 100%);
+}
+
+/* =============================================
+   HALLOWEEN THEME TAB BAR 🎃
+   ============================================= */
+
+[data-theme="halloween"] .tab-active {
+  background: linear-gradient(180deg, #1a0a2e 0%, #150826 100%) !important;
+  border-top: 1px solid #bd93f9;
+  border-left: 1px solid rgba(189, 147, 249, 0.3);
+  border-right: 1px solid rgba(189, 147, 249, 0.3);
+}
+
+[data-theme="halloween"] .tab-curve-left {
+  box-shadow: 5px 0 0 0 #150826;
+}
+
+[data-theme="halloween"] .tab-curve-right {
+  box-shadow: -5px 0 0 0 #150826;
+}
+
+/* =============================================
+   KENNETH THEME TAB BAR 💜
+   ============================================= */
+
+[data-theme="kenneth"] .tab-active {
+  background: linear-gradient(180deg, #2d1f45 0%, #231435 100%) !important;
+  border-top: 1px solid #a855f7;
+  border-left: 1px solid rgba(168, 85, 247, 0.3);
+  border-right: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+[data-theme="kenneth"] .tab-curve-left {
+  box-shadow: 5px 0 0 0 #231435;
+}
+
+[data-theme="kenneth"] .tab-curve-right {
+  box-shadow: -5px 0 0 0 #231435;
+}
+
+/* =============================================
+   DEEP BLUE THEME TAB BAR 🌊
+   ============================================= */
+
+[data-theme="deep-blue"] .tab-active {
+  background: linear-gradient(180deg, #122a44 0%, #0d2137 100%) !important;
+  border-top: 1px solid #00b4d8;
+  border-left: 1px solid rgba(0, 180, 216, 0.3);
+  border-right: 1px solid rgba(0, 180, 216, 0.3);
+}
+
+[data-theme="deep-blue"] .tab-curve-left {
+  box-shadow: 5px 0 0 0 #0d2137;
+}
+
+[data-theme="deep-blue"] .tab-curve-right {
+  box-shadow: -5px 0 0 0 #0d2137;
+}
+
+/* =============================================
+   CRUMB BAR CONTAINER STYLING (Theme-aware)
+   ============================================= */
+
+/* Light mode crumb bar */
+[data-theme="light"] .crumb-bar-container {
+  background-color: #e8e8e8 !important;
+}
+
+[data-theme="light"] .crumb-bar-container .bg-plm-bg {
+  background-color: #ffffff !important;
+}
+
+/* Christmas theme crumb bar 🎄 */
+[data-theme="christmas"] .crumb-bar-container {
+  background: linear-gradient(180deg, #8b1428 0%, #6b1020 100%) !important;
+}
+
+[data-theme="christmas"] .crumb-bar-container .bg-plm-bg {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Halloween theme crumb bar 🎃 */
+[data-theme="halloween"] .crumb-bar-container {
+  background: linear-gradient(180deg, #1a0a2e 0%, #150826 100%) !important;
+}
+
+[data-theme="halloween"] .crumb-bar-container .bg-plm-bg {
+  background: rgba(189, 147, 249, 0.1) !important;
+}
+
+/* Kenneth theme crumb bar 💜 */
+[data-theme="kenneth"] .crumb-bar-container {
+  background: linear-gradient(180deg, #231435 0%, #1a1028 100%) !important;
+}
+
+[data-theme="kenneth"] .crumb-bar-container .bg-plm-bg {
+  background: rgba(168, 85, 247, 0.1) !important;
+}
+
+/* Deep Blue theme crumb bar 🌊 */
+[data-theme="deep-blue"] .crumb-bar-container {
+  background: linear-gradient(180deg, #122a44 0%, #0d2137 100%) !important;
+}
+
+[data-theme="deep-blue"] .crumb-bar-container .bg-plm-bg {
+  background: rgba(0, 180, 216, 0.1) !important;
+}
+
+/* ── pdf.js TextLayer — enables crisp, selectable text over canvas ── */
+
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+}
+
+.pdf-text-layer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.pdf-text-layer span.markedContent {
+  top: 0;
+  height: 0;
+}
+
+.pdf-text-layer ::selection {
+  background: rgba(0, 120, 215, 0.3);
+}
+
+/* Page container shadow on hover */
+.pdf-page {
+  transition: box-shadow 0.15s;
+}
+/* Settings search: flash the setting a search result opened */
+@keyframes settings-search-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 2px var(--plm-accent);
+    background-color: color-mix(in srgb, var(--plm-accent) 14%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+    background-color: transparent;
+  }
+}
+
+.settings-search-flash {
+  border-radius: 6px;
+  animation: settings-search-flash 2.2s ease-out;
+}
+
+/* Seasonal effects (ChristmasEffects, HalloweenEffects). Kept here rather than in an inline
+   <style> element so BluePLM Web's Content-Security-Policy (style-src without 'unsafe-inline')
+   allows them. */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes sleighBob {
+  0%, 100% { transform: translateY(-50%) rotate(-2deg); }
+  50% { transform: translateY(calc(-50% - 5px)) rotate(2deg); }
+}
+
+@keyframes pumpkinGlow {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 107, 43, 0.6)); }
+  50% { filter: drop-shadow(0 0 15px rgba(255, 107, 43, 0.9)); }
+}
+
+@keyframes bonfireGlow {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+/* BluePLM Web (html[data-host='web'], set in src/app/main.tsx): every file is cloud-only there, so
+   the desktop's "not downloaded" dimming would grey out the whole vault. Rows read normally. */
+html[data-host='web'] .diff-cloud,
+html[data-host='web'] .diff-cloud:hover:not(.selected) {
+  opacity: 1;
+}
+
+html[data-host='web'] .diff-cloud td,
+html[data-host='web'] .sidebar-diff-cloud span:not(.tree-item-icon) {
+  color: inherit;
+  font-style: normal;
+}
+
+/* Inspection table and filters: a stack that renders GD&T and technical symbols decoded from
+   SOLIDWORKS (⌖ ⏥ ⊥ ∥ Ø Ⓜ). 'Segoe UI Symbol' covers the Miscellaneous Technical block on Windows. */
+.inspection-symbols {
+  font-family: 'Segoe UI', 'Segoe UI Symbol', 'Cambria Math', var(--ui-font, system-ui), sans-serif;
+}

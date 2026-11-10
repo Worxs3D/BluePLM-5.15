@@ -1,0 +1,233 @@
+{
+  "name": "blue-plm",
+  "version": "5.15.0",
+  "description": "Open-source Product Lifecycle Management",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "predev": "node scripts/dev-sync.mjs",
+    "dev": "vite",
+    "dev:web": "vite --config vite.web.config.ts",
+    "build": "npm run typecheck && npm run build:edrawings-preview && npm run build:edrawings-preview-host && vite build && npm run build-sw-service && electron-builder",
+    "build:edrawings-preview": "node scripts/build-edrawings-preview.js",
+    "build:edrawings-preview:verify": "node scripts/build-edrawings-preview.js --verify",
+    "build:edrawings-preview-host": "node scripts/build-edrawings-preview-host.js",
+    "preview": "vite preview",
+    "build:web": "vite build --config vite.web.config.ts",
+    "preview:web": "vite preview --config vite.web.config.ts",
+    "deploy:web": "node scripts/deploy-web.mjs",
+    "electron:dev": "vite",
+    "typecheck": "npm run typecheck:renderer && npm run typecheck:electron",
+    "typecheck:renderer": "tsc --noEmit",
+    "typecheck:electron": "tsc --noEmit -p tsconfig.node.json",
+    "typecheck:api": "tsc --noEmit -p api/tsconfig.json",
+    "check:all": "npm run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:edrawings-host-status": "dotnet run --project edrawings-preview-host-tests/BluePLM.EDrawingsPreviewHost.StatusFileHarness.csproj -c Release",
+    "test:edrawings-native-parser": "cmd /c native\\test\\run-host-status-parser-test.cmd",
+    "test:edrawings-native-lifecycle": "cmd /c native\\test\\run-process-exit-wait-test.cmd",
+    "test:edrawings-native-exports": "node scripts/test-edrawings-preview-native-exports.js",
+    "test:edrawings-system": "node scripts/edrawings-ci/run.cjs",
+    "test:edrawings-windows": "npm run test:edrawings-native-parser && npm run test:edrawings-native-lifecycle && npm run test:edrawings-host-status && npm run test:edrawings-native-exports",
+    "test:coverage": "vitest run --coverage",
+    "test:sw-service": "dotnet test solidworks-service/BluePLM.SolidWorksService.sln -c Release",
+    "scan:divergence": "node scripts/scan-divergence.js",
+    "repair:config-maps": "tsx scripts/repair-config-maps.ts",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "lint:ratchet": "node scripts/lint-ratchet.mjs",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"api/**/*.ts\" \"electron/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"api/**/*.ts\" \"electron/**/*.ts\"",
+    "release": "node scripts/release.js",
+    "download-restic": "node scripts/download-restic.js",
+    "build-sw-service": "node scripts/build-sw-service.js",
+    "cli": "node cli/blueplm.js",
+    "api": "node scripts/run-api.js",
+    "api:dev": "node scripts/run-api.js --watch",
+    "api:build": "npm run build --prefix api",
+    "docs:dev": "cd docs && npm run dev",
+    "docs:build": "cd docs && npm run build",
+    "docs:preview": "cd docs && npm run preview",
+    "gen:types": "node scripts/gen-types.js",
+    "postinstall": "patch-package"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.2",
+    "@fastify/rate-limit": "^10.2.1",
+    "@fastify/swagger": "^9.4.2",
+    "@fastify/swagger-ui": "^5.2.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
+    "@sentry/electron": "^7.5.0",
+    "@supabase/supabase-js": "^2.39.0",
+    "@tanstack/react-virtual": "^3.13.18",
+    "@types/jszip": "^3.4.0",
+    "cfb": "^1.2.2",
+    "chokidar": "^5.0.0",
+    "date-fns": "^3.0.6",
+    "electron-updater": "^6.8.11",
+    "exceljs": "^4.4.0",
+    "fastify": "^5.2.1",
+    "jszip": "^3.10.2",
+    "lucide-react": "^0.468.0",
+    "occt-import-js": "0.0.23",
+    "pdfjs-dist": "^4.10.38",
+    "pg": "^8.23.1",
+    "pino-pretty": "^13.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "0.186.1",
+    "yazl": "^3.3.1",
+    "zod": "^4.3.5",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.10",
+    "@eslint/js": "^9.39.4",
+    "@stryker-mutator/api": "^10.1.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.0.1",
+    "@types/react-dom": "^19.0.2",
+    "@types/three": "0.186.0",
+    "@types/yazl": "^3.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "^4.1.10",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.2",
+    "electron": "^39.8.10",
+    "electron-builder": "^26.0.12",
+    "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.26",
+    "fake-indexeddb": "^6.2.6",
+    "fast-check": "^4.10.2",
+    "jsdom": "^26.1.0",
+    "patch-package": "^8.0.1",
+    "playwright": "^1.57.0",
+    "png-to-ico": "^3.0.1",
+    "postcss": "^8.4.49",
+    "prettier": "^3.8.1",
+    "sharp": "^0.34.5",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.57.2",
+    "vite": "^6.4.1",
+    "vite-plugin-electron": "^0.29.0",
+    "vite-plugin-electron-renderer": "^0.14.6",
+    "vitest": "^4.1.10",
+    "wait-on": "^9.0.3"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "build": {
+    "appId": "com.bluerobotics.plm",
+    "productName": "BluePLM",
+    "artifactName": "${productName}-${version}-${os}.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "!**/node_modules/@napi-rs/**"
+    ],
+    "asarUnpack": [
+      "resources/bin/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "supabase",
+        "to": "sql",
+        "filter": [
+          "core.sql",
+          "modules/*.sql",
+          "migrations/*.sql",
+          "tools/verify-schema.sql",
+          "legacy-4.10/core.sql",
+          "legacy-4.10/modules/*.sql",
+          "legacy-4.10/tools/verify-schema.sql",
+          "certs/*.crt",
+          "certs/*.pem"
+        ]
+      }
+    ],
+    "publish": {
+      "provider": "github",
+      "owner": "bluerobotics",
+      "repo": "bluePLM"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "extraResources": [
+        {
+          "from": "resources/bin/win32",
+          "to": "bin",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "icon": "assets/icon.png",
+      "extraResources": [
+        {
+          "from": "resources/bin/darwin-${arch}",
+          "to": "bin",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icon.png",
+      "extraResources": [
+        {
+          "from": "resources/bin/linux",
+          "to": "bin",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": true
+    }
+  }
+}

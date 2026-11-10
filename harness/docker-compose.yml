@@ -1,0 +1,82 @@
+# Faithful-enough reproduction of a Supabase project's role and privilege
+# posture, built from Supabase's own bootstrap SQL rather than from a stock
+# Postgres container.
+#
+# The point of this file is the *roles*, not the data. Two previous attempts at
+# the security work it verifies passed against containers where `postgres` was
+# still a superuser, which makes every ACL check meaningless. See
+# initdb/90-assert-harness.sql: the container refuses to finish starting if the
+# posture it is supposed to reproduce is not actually in place.
+
+name: blueplm-harness
+
+services:
+  db:
+    image: postgres:${PG_TAG:-17.6}
+    environment:
+      # supabase_admin is the initdb bootstrap superuser, exactly as on Supabase.
+      # This matters: Postgres 16+ refuses `ALTER ROLE <bootstrap> NOSUPERUSER`
+      # outright ("The bootstrap superuser must have the SUPERUSER attribute"),
+      # so a container whose bootstrap role is `postgres` cannot reproduce
+      # Supabase's demotion and silently tests as superuser.
+      POSTGRES_USER: supabase_admin
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: md5
+    volumes:
+      - ./supabase-init:/supabase-init:ro
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - ./sql:/sql:ro
+      # The release under test. Defaults to the working tree, and points
+      # somewhere else for a before/after run:
+      #
+      #   git worktree add ../../blueplm-v90 <commit>
+      #   $env:RELEASE_DIR = '../../blueplm-v90/supabase'
+      #   .\reset.ps1; .\attack.ps1 -Expect vulnerable
+      #
+      # The alternative - stashing, or checking the old files out in place - has
+      # to be undone before the second half of the comparison can run, and a
+      # comparison whose two halves cannot both exist at once is one nobody can
+      # reproduce. That is how evidence/01-attacks-before-fix.txt came to be a
+      # file no committed script could regenerate.
+      - ${RELEASE_DIR:-../supabase}:/blueplm:ro
+      # The release the database is UPGRADED FROM, mounted at the same time as
+      # the one under test. Every release so far was verified against a fresh
+      # install, so nothing ever asked whether a release cleans up after the
+      # holes it closes - and applying v92 to a database that had been attacked
+      # under v90 left a cross-tenant share link minting downloads, with
+      # verification reporting the schema clean. upgrade.ps1 installs this one,
+      # runs the attacks so the database carries real damage, then applies
+      # /blueplm over it in place.
+      #
+      #   git worktree add ../../blueplm-v90 <commit>
+      #   .\upgrade.ps1 -Baseline ../../blueplm-v90/supabase
+      #
+      # Defaults to the same directory as RELEASE_DIR, so a compose invocation
+      # that does not care about the upgrade lane behaves exactly as before.
+      - ${BASELINE_DIR:-../supabase}:/baseline:ro
+    ports:
+      - "${PGPORT_HOST:-55432}:5432"
+    command:
+      - postgres
+      - -c
+      - log_min_messages=warning
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supabase_admin -d postgres"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  rest:
+    image: postgrest/postgrest:v12.2.3
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:authenticator@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET:-blueplm-harness-super-secret-jwt-token-with-at-least-32-characters}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+    ports:
+      - "${RESTPORT_HOST:-53000}:3000"

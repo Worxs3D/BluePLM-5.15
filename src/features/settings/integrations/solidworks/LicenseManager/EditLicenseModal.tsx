@@ -1,0 +1,231 @@
+import { useState } from 'react'
+import { X, Edit2 } from 'lucide-react'
+
+import { Button, TextInput, Select } from '@/components/core/ui'
+import type { LicenseWithAssignment, SolidWorksLicenseUpdate } from './types'
+
+interface EditLicenseModalProps {
+  license: LicenseWithAssignment
+  onClose: () => void
+  onSave: (updates: SolidWorksLicenseUpdate) => Promise<{ success: boolean; error?: string }>
+}
+
+const PRODUCT_OPTIONS = [
+  'SOLIDWORKS Standard',
+  'SOLIDWORKS Professional',
+  'SOLIDWORKS Premium',
+  'SOLIDWORKS CAM Standard',
+  'SOLIDWORKS CAM Professional',
+  'SOLIDWORKS Simulation Standard',
+  'SOLIDWORKS Simulation Professional',
+  'SOLIDWORKS Flow Simulation',
+  'SOLIDWORKS Plastics',
+  'SOLIDWORKS Composer',
+  'SOLIDWORKS Electrical',
+  'SOLIDWORKS PDM Professional',
+  'SOLIDWORKS PDM Standard',
+  'Other',
+]
+
+/**
+ * Formats a serial number with spaces every 4 characters.
+ */
+function formatSerialNumber(input: string): string {
+  const clean = input.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
+  const parts: string[] = []
+  for (let i = 0; i < clean.length; i += 4) {
+    parts.push(clean.slice(i, i + 4))
+  }
+  return parts.join(' ')
+}
+
+/**
+ * Gets the raw serial number without spaces.
+ */
+function getRawSerialNumber(formatted: string): string {
+  return formatted.replace(/\s/g, '').toUpperCase()
+}
+
+export function EditLicenseModal({ license, onClose, onSave }: EditLicenseModalProps) {
+  const [formData, setFormData] = useState({
+    serial_number: formatSerialNumber(license.serial_number),
+    nickname: license.nickname || '',
+    license_type: license.license_type || 'standalone',
+    product_name: license.product_name || '',
+    seats: license.seats || 1,
+  })
+
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSerialChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatSerialNumber(e.target.value)
+    setFormData((prev) => ({ ...prev, serial_number: formatted }))
+  }
+
+  const handleSerialPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault()
+    const pasted = e.clipboardData.getData('text')
+    const formatted = formatSerialNumber(pasted)
+    setFormData((prev) => ({ ...prev, serial_number: formatted }))
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+
+    // Validate serial number
+    if (!formData.serial_number.trim()) {
+      setError('Serial number is required')
+      return
+    }
+
+    const serial = getRawSerialNumber(formData.serial_number)
+    if (serial.length < 8) {
+      setError('Serial number seems too short')
+      return
+    }
+
+    setIsSaving(true)
+
+    const updates: SolidWorksLicenseUpdate = {
+      serial_number: serial,
+      nickname: formData.nickname.trim() || null,
+      license_type: formData.license_type as 'standalone' | 'network',
+      product_name: formData.product_name || null,
+      seats: formData.license_type === 'network' ? formData.seats : null,
+    }
+
+    const result = await onSave(updates)
+
+    setIsSaving(false)
+
+    if (result.success) {
+      onClose()
+    } else {
+      setError(result.error || 'Failed to update license')
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div className="bg-ui-field border border-ui-divider rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] flex flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-ui-divider">
+          <div className="flex items-center gap-3">
+            <Edit2 size={20} className="text-ui-fg-secondary" />
+            <h2 className="text-lg font-semibold text-ui-fg">Edit License</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 text-ui-fg-secondary hover:text-ui-fg rounded-lg hover:bg-ui-bg transition-colors"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
+          {/* Serial Number */}
+          <div className="space-y-1">
+            <label className="text-[13px] font-medium text-ui-fg">
+              Serial Number <span className="text-ui-danger">*</span>
+            </label>
+            <TextInput
+              type="text"
+              value={formData.serial_number}
+              onChange={handleSerialChange}
+              onPaste={handleSerialPaste}
+              placeholder="XXXX XXXX XXXX XXXX XXXX XXXX"
+              className="font-mono"
+              required
+            />
+            <p className="text-[13px] text-ui-fg-secondary">
+              Paste or type — automatically formatted with spaces
+            </p>
+          </div>
+
+          {/* Nickname */}
+          <div className="space-y-1">
+            <label className="text-[13px] font-medium text-ui-fg">Nickname</label>
+            <TextInput
+              type="text"
+              value={formData.nickname}
+              onChange={(e) => setFormData((prev) => ({ ...prev, nickname: e.target.value }))}
+              placeholder="e.g., Design Team License 1"
+            />
+            <p className="text-[13px] text-ui-fg-secondary">A friendly name to identify this license</p>
+          </div>
+
+          {/* License Type */}
+          <div className="space-y-1">
+            <label className="text-[13px] font-medium text-ui-fg">License Type</label>
+            <Select
+              value={formData.license_type}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  license_type: e.target.value as 'standalone' | 'network',
+                }))
+              }
+                className="w-full"
+            >
+              <option value="standalone">Standalone</option>
+              <option value="network">Network</option>
+            </Select>
+          </div>
+
+          {/* Seats (only for network) */}
+          {formData.license_type === 'network' && (
+            <div className="space-y-1">
+              <label className="text-[13px] font-medium text-ui-fg">Seats</label>
+              <TextInput
+                type="number"
+                min={1}
+                value={formData.seats}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, seats: parseInt(e.target.value) || 1 }))
+                }
+                className="w-24"
+              />
+            </div>
+          )}
+
+          {/* Product Name */}
+          <div className="space-y-1">
+            <label className="text-[13px] font-medium text-ui-fg">Product</label>
+            <Select
+              value={formData.product_name}
+              onChange={(e) => setFormData((prev) => ({ ...prev, product_name: e.target.value }))}
+                className="w-full"
+            >
+              <option value="">Select a product...</option>
+              {PRODUCT_OPTIONS.map((product) => (
+                <option key={product} value={product}>
+                  {product}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          {/* Error message */}
+          {error && (
+            <div className="text-[14px] text-ui-danger">
+              {error}
+            </div>
+          )}
+        </form>
+
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-ui-divider">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" onClick={handleSubmit} loading={isSaving}>
+            Save Changes
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,134 @@
+﻿# 04-verify-after-fix.txt
+# Produced by: psql -f /blueplm/tools/verify-schema.sql
+# Release under test: the working tree
+# Captured: 2026-08-06 18:56:43 -07:00 by capture-evidence.ps1
+#
+# Unedited output. Re-run the command above to reproduce it.
+
+psql:/blueplm/tools/verify-schema.sql:86: NOTICE:  ✅ All 76 expected tables exist
+DO
+psql:/blueplm/tools/verify-schema.sql:115: NOTICE:  ✅ All 18 key functions exist
+DO
+psql:/blueplm/tools/verify-schema.sql:146: NOTICE:  ✅ RLS enabled on all tables
+DO
+ signature | status | detail 
+-----------+--------+--------
+(0 rows)
+
+psql:/blueplm/tools/verify-schema.sql:189: NOTICE:  ✅ Every org-scoped RPC refused a foreign organization when asked
+DO
+       kind        |          identity           | severity |                                                                                                                                                                         detail                                                                                                                                                                         
+-------------------+-----------------------------+----------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ default_privilege | supabase_admin on functions | advisory | ALTER DEFAULT PRIVILEGES grants EXECUTE to anon on functions created by supabase_admin. postgres is not a member of that role and cannot cancel it; on Supabase nothing you can run from the SQL editor can. Advisory only. It affects functions created BY that role, and BluePLM's are created by postgres, which is swept at the end of every file.
+(1 row)
+
+psql:/blueplm/tools/verify-schema.sql:256: NOTICE:  ✅ Nothing in public is reachable by anon outside the allowlist
+psql:/blueplm/tools/verify-schema.sql:256: NOTICE:  ℹ️  1 advisory item(s) listed above - real, but not something postgres can change, so they do not withhold the stamp.
+DO
+          signature           |              reason              
+------------------------------+----------------------------------
+ consume_share_link(text)     | share link recipients, pre-login
+ get_org_auth_providers(text) | sign-in screen, pre-login
+ validate_share_link(text)    | share link recipients, pre-login
+(3 rows)
+
+ signature | detail 
+-----------+--------
+(0 rows)
+
+psql:/blueplm/tools/verify-schema.sql:288: NOTICE:  ✅ No NULL-unsafe organization membership tests
+DO
+ signature | detail 
+-----------+--------
+(0 rows)
+
+psql:/blueplm/tools/verify-schema.sql:318: NOTICE:  ✅ Every function that selects rows by more than one id checks each of them
+DO
+ residue | identity | detail 
+---------+----------+--------
+(0 rows)
+
+psql:/blueplm/tools/verify-schema.sql:362: NOTICE:  ✅ Nothing left behind by the holes this release closes
+DO
+      module       |                                        object                                        | status | detail 
+-------------------+--------------------------------------------------------------------------------------+--------+--------
+ 10-source-files   | apply_workflow_transition(uuid,uuid,uuid,text,jsonb)                                 | ok     | 
+ 10-source-files   | checkin_file(uuid,uuid,text,bigint,text,text,text,text,integer,jsonb,text,text,text) | ok     | 
+ 10-source-files   | checkout_file(uuid,uuid,text,text,text)                                              | ok     | 
+ 10-source-files   | consume_share_link(text)                                                             | ok     | 
+ 10-source-files   | create_default_workflow(uuid,uuid)                                                   | ok     | 
+ 10-source-files   | create_file_share_link(uuid,uuid,uuid,integer,integer,boolean)                       | ok     | 
+ 10-source-files   | execute_transition_to_legacy_state(uuid,text,text)                                   | ok     | 
+ 10-source-files   | execute_workflow_transition(uuid,uuid,text)                                          | ok     | 
+ 10-source-files   | files                                                                                | ok     | 
+ 10-source-files   | get_available_transitions(uuid,uuid)                                                 | ok     | 
+ 10-source-files   | get_item_definition_settings(uuid)                                                   | ok     | 
+ 10-source-files   | get_item_images(uuid)                                                                | ok     | 
+ 10-source-files   | get_next_serial_number(uuid)                                                         | ok     | 
+ 10-source-files   | get_user_vault_access(uuid)                                                          | ok     | 
+ 10-source-files   | get_vault_files_delta(uuid,uuid,timestamptz)                                         | ok     | 
+ 10-source-files   | get_vault_files_fast(uuid,uuid)                                                      | ok     | 
+ 10-source-files   | merge_custom_properties(jsonb,jsonb)                                                 | ok     | 
+ 10-source-files   | move_file(uuid,uuid,text,text)                                                       | ok     | 
+ 10-source-files   | preview_next_serial_number(uuid)                                                     | ok     | 
+ 10-source-files   | remediate_cross_tenant_share_links()                                                 | ok     | 
+ 10-source-files   | remediate_cross_tenant_workflow_history()                                            | ok     | 
+ 10-source-files   | rename_folder_files(text,text,uuid,uuid)                                             | ok     | 
+ 10-source-files   | share_link_admission(text)                                                           | ok     | 
+ 10-source-files   | update_item_definition_settings(uuid,jsonb)                                          | ok     | 
+ 10-source-files   | update_serialization_settings_safe(uuid,jsonb)                                       | ok     | 
+ 10-source-files   | validate_share_link(text)                                                            | ok     | 
+ 15-inspection     | inspection_characteristics                                                           | ok     | 
+ 15-inspection     | inspection_characteristic_versions                                                   | ok     | 
+ 20-change-control | check_gate_requirements(uuid,text)                                                   | ok     | 
+ 20-change-control | eco_gate_approvals                                                                   | ok     | 
+ 20-change-control | instantiate_process_template(uuid,uuid)                                              | ok     | 
+ 30-supply-chain   | generate_rfq_number(uuid)                                                            | ok     | 
+ 30-supply-chain   | parts_with_pricing                                                                   | ok     | 
+ 30-supply-chain   | rfq_number_counters                                                                  | ok     | 
+ 40-integrations   | apply_pending_license_assignments(uuid)                                              | ok     | 
+ 40-integrations   | get_google_drive_settings(uuid)                                                      | ok     | 
+ 40-integrations   | integration_credentials                                                              | ok     | 
+ 40-integrations   | update_google_drive_settings(uuid,text,text,boolean,text)                            | ok     | 
+ 50-extensions     | get_extension_config(uuid,text)                                                      | ok     | 
+ 50-extensions     | get_extension_stats(uuid,text)                                                       | ok     | 
+ 50-extensions     | update_extension_config(uuid,text,jsonb)                                             | ok     | 
+ 60-customers      | seed_customer_categories(uuid)                                                       | ok     | 
+ core              | anon_admitting_policies(oid)                                                         | ok     | 
+ core              | anon_read_allowlist()                                                                | ok     | 
+ core              | anon_read_grantors(oid)                                                              | ok     | 
+ core              | anon_revoke_grantors(oid)                                                            | ok     | 
+ core              | check_anon_reach()                                                                   | ok     | 
+ core              | check_null_unsafe_org_gates()                                                        | ok     | 
+ core              | check_org_gates()                                                                    | ok     | 
+ core              | check_release_residue()                                                              | ok     | 
+ core              | check_unbound_entity_args()                                                          | ok     | 
+ core              | enforce_anon_execute_posture()                                                       | ok     | 
+ core              | force_org_column_defaults(uuid,jsonb)                                                | ok     | 
+ core              | force_org_module_defaults(uuid,jsonb,jsonb,jsonb,jsonb,jsonb,jsonb,jsonb)            | ok     | 
+ core              | get_org_column_defaults(uuid)                                                        | ok     | 
+ core              | get_org_module_defaults(uuid)                                                        | ok     | 
+ core              | is_org_member(uuid)                                                                  | ok     | 
+ core              | like_escape(text)                                                                    | ok     | 
+ core              | migrate_uuid_defaults()                                                              | ok     | 
+ core              | probe_literal_for_arg(oid,text,text)                                                 | ok     | 
+ core              | probe_literal_for(text)                                                              | ok     | 
+ core              | record_remediation(text,integer,jsonb,text)                                          | ok     | 
+ core              | require_org_member(uuid)                                                             | ok     | 
+ core              | row_selecting_id_args(oid)                                                           | ok     | 
+ core              | schema_release_version()                                                             | ok     | 
+ core              | schema_remediation_log                                                               | ok     | 
+ core              | set_org_column_defaults(uuid,jsonb)                                                  | ok     | 
+ core              | set_org_module_defaults(uuid,jsonb,jsonb,jsonb,jsonb,jsonb,jsonb,jsonb)              | ok     | 
+ core              | update_org_branding(uuid,text,text,text,text,text)                                   | ok     | 
+ core              | verify_and_stamp_schema()                                                            | ok     | 
+(70 rows)
+
+psql:/blueplm/tools/verify-schema.sql:404: NOTICE:  ✅ Schema verified and stamped at version 93
+DO
+ recorded_version | release_version | total_tables | total_functions | total_policies 
+------------------+-----------------+--------------+-----------------+----------------
+               93 |              93 |          103 |             167 |            263
+(1 row)
+
+

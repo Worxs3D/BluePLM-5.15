@@ -1,0 +1,157 @@
+---
+description: Source folder structure and architecture overview
+globs:
+  - src/**/*.ts
+  - src/**/*.tsx
+---
+
+# BluePLM Architecture
+
+## Source Folder Structure
+
+```
+src/
+├── app/                    # App entry point
+│   ├── App.tsx            # Main component, providers, layout
+│   └── main.tsx           # React DOM entry
+│
+├── components/            # Reusable UI components
+│   ├── core/             # Primitives: Dialog, Loader, Toast, ErrorBoundary
+│   ├── effects/          # Visual effects (seasonal themes)
+│   ├── layout/           # App shell: Sidebar, Topbar, Panels
+│   └── shared/           # Cross-feature components
+│
+├── features/             # Feature modules (vertical slices)
+│   ├── source/           # File browser, explorer, workflows
+│   ├── settings/         # All settings screens
+│   ├── search/           # Command palette, search views
+│   ├── change-control/   # ECR, ECO, deviations
+│   ├── supply-chain/     # Suppliers, portal (RFQs are quote orders: features/orders)
+│   ├── integrations/     # Google Drive, SolidWorks
+│   ├── notifications/    # Notification center
+│   ├── items/            # BOMs, products
+│   └── dev-tools/        # Terminal, logs, performance
+│
+├── stores/               # Zustand state (see zustand.mdc)
+│   ├── pdmStore.ts      # Combined store with persistence
+│   ├── slices/          # Individual slice creators
+│   ├── types.ts         # All state/action types
+│   ├── selectors.ts     # Memoized derived state
+│   └── migrations.ts    # Store version migrations
+│
+├── hooks/               # Shared React hooks
+│   ├── useAuth.ts
+│   ├── useClipboard.ts
+│   ├── useKeyboardShortcuts.ts
+│   └── ...
+│
+├── lib/                 # Core utilities & services
+│   ├── supabase/       # Supabase client & queries
+│   ├── commands/       # CLI command handlers
+│   ├── fileOperations/ # File sync logic
+│   ├── i18n/           # Translations
+│   └── utils/          # Pure utility functions
+│
+├── types/              # Shared TypeScript types
+│   ├── pdm.ts         # Core domain types
+│   ├── modules.ts     # Module configuration
+│   ├── workflow.ts    # Workflow types
+│   └── supabase.ts    # Generated DB types
+│
+└── constants/          # App-wide constants
+```
+
+## Feature Module Structure
+
+Each feature follows this pattern:
+
+```
+features/my-feature/
+├── index.ts           # Public exports (barrel)
+├── MyFeatureView.tsx  # Main view component
+├── components/        # Feature-specific components
+├── hooks/            # Feature-specific hooks
+├── types.ts          # Feature types
+└── utils.ts          # Feature utilities
+```
+
+## Import Aliases
+
+Use `@/` alias for clean imports:
+
+```typescript
+import { usePDMStore } from '@/stores'
+import { Button } from '@/components/shared'
+import { supabase } from '@/lib/supabase'
+import type { PDMFile } from '@/types/pdm'
+```
+
+## Component Placement Decision Tree
+
+```
+Is it a primitive (Dialog, Toast, Loader)?
+  → src/components/core/
+
+Is it app shell (Sidebar, Topbar)?
+  → src/components/layout/
+
+Is it used across multiple features?
+  → src/components/shared/
+
+Is it feature-specific?
+  → src/features/{feature}/components/
+```
+
+## Adding a New Feature
+
+1. Create folder: `src/features/my-feature/`
+2. Add view: `MyFeatureView.tsx`
+3. Export from `index.ts`
+4. Add to sidebar (if needed): see `src/stores/types.ts` → `SidebarView`
+5. Add slice (if state needed): see `zustand.mdc`
+
+Before adding a feature to core, decide whether it is an extension (below).
+
+## Core and extensions
+
+Core is the file vault and the platform: files, versions, check-in/out, file workflows, workflow approvals,
+comments, outputs, auth, orgs, teams, permissions, settings, terminal and the extension host. Any other
+feature an organization could do without is an extension.
+
+- **Official extensions** (Reviews, Inspection, Supply Chain, ...) live in this repository, ship with the
+  app and share its version, its numbered migrations, its tests and the ui-look harness. An org admin
+  installs or uninstalls them; the server enforces it. They do not get their own repositories. This is
+  the standard for built-in first-party extensions (VS Code's built-in extensions, IntelliJ's bundled
+  plugins and Grafana's core plugins all live in the host's repository). A separate repository would
+  split the single migration sequence, break the web build and tests, and need cross-repo version pins.
+- **Native packages** (`.bpx`) are for code that must not be in this public repository (private or
+  customer-specific features) or that releases on its own schedule. They live in their own repositories,
+  load from an org admin's install, and run on the desktop only.
+- An official extension keeps to its boundary so it could move out later: core reaches it only through
+  its manifest and contribution points, and it does not reach into another extension's internals.
+- "Module" means a sidebar workspace and its layout entry. Whether a feature exists for an org is decided
+  by its extension being installed, never by a module switch.
+
+## Key Patterns
+
+### Barrel Exports
+
+Every folder has an `index.ts` that exports public API:
+
+```typescript
+// src/features/my-feature/index.ts
+export { MyFeatureView } from './MyFeatureView'
+export type { MyFeatureProps } from './types'
+```
+
+### Type Colocation
+
+- **Shared types** → `src/types/`
+- **Feature types** → `src/features/{feature}/types.ts`
+- **Store types** → `src/stores/types.ts`
+
+### Hook Organization
+
+- **Shared hooks** → `src/hooks/`
+- **Feature hooks** → `src/features/{feature}/hooks/`
+- **Store selectors** → `src/stores/selectors.ts`

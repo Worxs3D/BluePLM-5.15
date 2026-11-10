@@ -1,0 +1,38 @@
+---
+description: Electron main process and IPC security
+globs:
+  - electron/**/*.ts
+  - src/electron.d.ts
+---
+
+# Electron Security Model
+
+## IPC Architecture
+
+```
+Renderer ──Promise──> window.electronAPI ──IPC──> Main Process
+Renderer <──Event─── window.electronAPI <──IPC─── Main Process
+```
+
+All IPC goes through `window.electronAPI` (defined in `src/electron.d.ts`).
+
+## Security Invariants
+
+- Node.js APIs: NEVER exposed to renderer
+- Context isolation: always enabled
+- File paths: sanitize against traversal (`../`)
+- IPC inputs: validate in main process
+
+## Adding New IPC
+
+1. Define the API type in `src/electron.d.ts`; lifecycle and extension types live in `src/types/electron/`
+2. Implement handler in `electron/handlers/`
+3. Expose via `preload.ts` contextBridge
+
+## Test Mode
+
+```bash
+npm run dev -- -- --test-mode
+# or
+BLUEPLM_TEST=1 npm run dev
+```

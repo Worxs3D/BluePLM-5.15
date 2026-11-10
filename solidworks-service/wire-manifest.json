@@ -1,0 +1,331 @@
+{
+  "$comment": [
+    "The wire between the Electron main process and the SolidWorks service (one JSON object per line on stdin/stdout).",
+    "Checked from both sides: electron/handlers/solidworksWire.contract.test.ts (what the TypeScript sends and matches on) and",
+    "solidworks-service/BluePLM.SolidWorksService.Tests/WireManifestTests.cs (the Program.cs action switch, the fields it reads, the codes it emits).",
+    "request lists the fields an action reads besides the common ones. ignoredByService names fields the app sends that the service does not read.",
+    "responseData lists the data fields the app reads back for that action (only where a test pins them)."
+  ],
+  "commonRequestFields": [
+    "action",
+    "filePath",
+    "requestId"
+  ],
+  "responseFields": [
+    "data",
+    "error",
+    "errorCode",
+    "errorDetails",
+    "requestId",
+    "success"
+  ],
+  "actions": {
+    "addComponent": {
+      "request": [
+        "componentPath",
+        "coordinates"
+      ]
+    },
+    "applyInspectionBalloons": {
+      "request": [
+        "balloons"
+      ],
+      "responseData": [
+        "kept",
+        "keptPositions",
+        "missing",
+        "placed",
+        "relaid",
+        "removedPrevious",
+        "saved",
+        "unchanged"
+      ]
+    },
+    "createDocumentFromTemplate": {
+      "request": [
+        "outputPath",
+        "templatePath"
+      ]
+    },
+    "deleteProperties": {
+      "request": [
+        "configuration",
+        "propertyNames"
+      ]
+    },
+    "duplicateWithReferences": {
+      "request": [
+        "sourceDrawingPath",
+        "sourceModelPath",
+        "targetDrawingPath",
+        "targetModelPath"
+      ]
+    },
+    "exportDxf": {
+      "request": [
+        "outputPath"
+      ]
+    },
+    "exportIges": {
+      "request": [
+        "configurations",
+        "exportAllConfigs",
+        "outputPath"
+      ],
+      "ignoredByService": {
+        "configurations": "ExportToIges(filePath, outputPath) takes no configuration list: a multi-configuration IGES export writes the active configuration only.",
+        "exportAllConfigs": "Same: ExportToIges has no all-configurations mode."
+      }
+    },
+    "exportImage": {
+      "request": [
+        "height",
+        "outputPath",
+        "width"
+      ]
+    },
+    "exportPdf": {
+      "request": [
+        "filenamePattern",
+        "outputPath",
+        "pdmMetadata"
+      ]
+    },
+    "exportStep": {
+      "request": [
+        "configuration",
+        "configurations",
+        "exportAllConfigs",
+        "filenamePattern",
+        "outputPath",
+        "pdmMetadata",
+        "pdmMetadataOverride"
+      ],
+      "ignoredByService": {
+        "pdmMetadataOverride": "Sent by the STEP export menu; the service never reads it, so it has no effect."
+      }
+    },
+    "exportStl": {
+      "request": [
+        "binaryFormat",
+        "configuration",
+        "configurations",
+        "customAngle",
+        "customDeviation",
+        "exportAllConfigs",
+        "filenamePattern",
+        "outputPath",
+        "pdmMetadata",
+        "resolution"
+      ]
+    },
+    "extractDrawingCharacteristics": {
+      "request": [],
+      "responseData": [
+        "characteristics",
+        "incompleteSheets",
+        "sheets",
+        "skipped",
+        "units"
+      ],
+      "sheetFields": [
+        "heightM",
+        "name",
+        "notes",
+        "notesRead",
+        "widthM"
+      ],
+      "noteFields": [
+        "height",
+        "source",
+        "text",
+        "x",
+        "y"
+      ],
+      "skippedFields": [
+        "baseKey",
+        "reason",
+        "sheet",
+        "sourceKey"
+      ]
+    },
+    "findLockingProcesses": {
+      "request": []
+    },
+    "getBom": {
+      "request": [
+        "configuration",
+        "includeChildren"
+      ]
+    },
+    "getConfigurations": {
+      "request": []
+    },
+    "getDocumentInfo": {
+      "request": []
+    },
+    "getMassProperties": {
+      "request": [
+        "configuration"
+      ]
+    },
+    "getOpenDocuments": {
+      "request": [
+        "includeComponents"
+      ]
+    },
+    "getPreview": {
+      "request": [
+        "configuration",
+        "size"
+      ]
+    },
+    "getProperties": {
+      "request": [
+        "configuration"
+      ],
+      "responseData": [
+        "configurationProperties",
+        "configurations",
+        "fileProperties"
+      ]
+    },
+    "getPropertiesDocumentManager": {
+      "request": [
+        "configuration"
+      ]
+    },
+    "getReferences": {
+      "request": [
+        "origin"
+      ]
+    },
+    "getSelectedFiles": {
+      "request": []
+    },
+    "getShellThumbnail": {
+      "request": [
+        "size"
+      ]
+    },
+    "isDocumentOpen": {
+      "request": []
+    },
+    "packAndGo": {
+      "request": [
+        "outputFolder",
+        "prefix",
+        "suffix"
+      ]
+    },
+    "ping": {
+      "request": []
+    },
+    "quit": {
+      "request": []
+    },
+    "releaseHandles": {
+      "request": []
+    },
+    "replaceComponent": {
+      "request": [
+        "newComponent",
+        "oldComponent"
+      ]
+    },
+    "resetComConnection": {
+      "request": []
+    },
+    "retargetReferences": {
+      "request": [
+        "files",
+        "packageRoot",
+        "vaultRoots"
+      ]
+    },
+    "saveDocument": {
+      "request": []
+    },
+    "setDmLicense": {
+      "request": [
+        "licenseKey"
+      ]
+    },
+    "setDocumentProperties": {
+      "request": [
+        "configuration",
+        "properties"
+      ]
+    },
+    "setDocumentReadOnly": {
+      "request": [
+        "readOnly"
+      ]
+    },
+    "setProperties": {
+      "request": [
+        "configuration",
+        "properties"
+      ]
+    },
+    "setPropertiesBatch": {
+      "request": [
+        "configProperties"
+      ],
+      "responseData": [
+        "configurationsProcessed",
+        "failedConfigurations",
+        "failedProperties"
+      ]
+    },
+    "warmup": {
+      "request": []
+    }
+  },
+  "errorCodes": {
+    "service": [
+      "CONFIGURATION_ENUMERATION_FAILED",
+      "DM_DUPLICATE_FAILED",
+      "DM_FILE_IN_USE",
+      "DM_FILE_READ_ONLY",
+      "DM_FUTURE_VERSION",
+      "DM_NO_LICENSE",
+      "DM_OPEN_FAILED",
+      "DM_REPLACE_FAILED",
+      "DM_SAVE_FAILED",
+      "DM_UNAVAILABLE",
+      "DOC_HAS_UNSAVED_CHANGES",
+      "DOC_MODIFIED_NOT_SAVED",
+      "FILE_NOT_FOUND",
+      "FILE_OPEN_IN_SOLIDWORKS",
+      "NOT_A_DRAWING",
+      "NO_ENGINE_AVAILABLE",
+      "OUTSIDE_PACKAGE",
+      "PACKAGE_ROOT_INVALID",
+      "PAG_UNMAPPED_REFERENCES",
+      "REFERENCES_UNRESOLVED",
+      "RETARGET_FAILED",
+      "RETARGET_NOT_VERIFIED",
+      "SOLIDWORKS_COM_INACCESSIBLE",
+      "SOLIDWORKS_NOT_RUNNING",
+      "SW_NOT_INSTALLED",
+      "SW_WARMUP_FAILED",
+      "UNKNOWN_ACTION",
+      "UNSUPPORTED_FILE_TYPE"
+    ],
+    "comErrorCode": [
+      "Success",
+      "Timeout",
+      "RpcFailed",
+      "SwBusy",
+      "SwNotRunning",
+      "SwUnresponsive",
+      "FileNotOpen",
+      "Unknown"
+    ],
+    "client": [
+      "SAME_NAME_OPEN",
+      "TIMEOUT"
+    ]
+  }
+}

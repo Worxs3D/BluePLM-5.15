@@ -1,0 +1,503 @@
+/**
+ * One category's findings, and the button that resolves them.
+ *
+ * This used to be a read-only list with a separate repair panel underneath it, and the two were
+ * different views of overlapping data: the panel had checkboxes the list did not, over a subset of
+ * the same values, with nothing on screen explaining the relationship. Selecting a category and
+ * acting on it are the same task, so they are now the same section, and the repair panel is what
+ * this renders when the category selected is the one it always covered.
+ *
+ * ## What a tick means depends on the direction, and that is not smoothed over
+ *
+ * The database writer works per value; the document writer is the Sync Metadata command and works
+ * per file. So in a `write-to-file` category, ticking any row of a file selects that whole file,
+ * and every row belonging to it ticks with it. Rendering those rows as individually selectable
+ * would promise a precision the command does not have.
+ *
+ * ## Rows that cannot be acted on are still rows
+ *
+ * A category is one resolution, but not every row in it has a writer - a recoverable value in a
+ * column rather than in a reserved map has nowhere to go until something writes columns. Those
+ * stay in the table with no checkbox and a line saying why, rather than being filtered out, so the
+ * count on the category card and the count in the table agree.
+ *
+ * ## Every row is here, and "all" means all of them
+ *
+ * The list used to be cut at two hundred rows, and select-all, shift-click and the footer count
+ * were all computed from the cut. A category of twelve hundred values could neither be read nor
+ * selected in full. Rows are now built for the whole category and drawn lazily by the table;
+ * "select all" covers every selectable row the filter lets through, so what the button writes is
+ * still what the administrator could see by scrolling, and the selection summary says so.
+ */
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Search, X } from 'lucide-react'
+
+import { FIELD_CLASS, Switch } from '@/components/core/ui'
+import { t } from '@/lib/i18n'
+import type { VaultAuditCategoryKind, VaultAuditFinding } from '@/types/vaultAudit'
+
+import type { ConflictChoiceRules, ConflictChoicesPlan } from './conflictChoicesTable'
+import { rangeBetween } from './repairSelection'
+import { VaultAuditChoicesTable } from './VaultAuditChoicesTable'
+import { VaultAuditConflictActionBar } from './VaultAuditConflictActionBar'
+import { useVaultAuditPush } from './useVaultAuditPush'
+import { useVaultAuditConflict } from './useVaultAuditConflict'
+import { useVaultAuditRepair } from './useVaultAuditRepair'
+import { useVaultAuditFill } from './useVaultAuditFill'
+import { VaultAuditActionBar } from './VaultAuditActionBar'
+import { VaultAuditFillActionBar } from './VaultAuditFillActionBar'
+import { VaultAuditFileList } from './VaultAuditFileList'
+import { VaultAuditSelectionBar } from './VaultAuditSelectionBar'
+import { categoryDirectionOf } from './vaultAuditActions'
+import {
+  flattenGroups,
+  groupRowsByFile,
+  rowsInDisplayOrder,
+  type VaultAuditFileGroup,
+} from './vaultAuditGroups'
+import { countOf, type CountUnit } from './vaultAuditLabels'
+import { buildFindingRows, type VaultAuditFindingRow } from './vaultAuditRows'
+import {
+  hiddenSelectedRows,
+  selectionChangeFor,
+  summarizeSelection,
+  type SelectionMode,
+} from './vaultAuditSelection'
+import { DEFAULT_FINDING_SORT, sortFindings, type FindingSort } from './vaultAuditSort'
+
+interface VaultAuditFindingsProps {
+  findings: VaultAuditFinding[]
+  kind: VaultAuditCategoryKind | null
+}
+
+/** How long typing pauses before the filter is applied, so a long list is not re-filtered per key. */
+const FILTER_DEBOUNCE_MS = 150
+
+function selectPromptFor(kind: VaultAuditCategoryKind): string {
+  switch (kind) {
+    case 'absent-from-file':
+      return t('vaultAudit.push.selectPromptShort')
+    case 'empty-in-database':
+      return t('vaultAudit.fill.selectPromptShort')
+    case 'conflicting':
+      return t('vaultAudit.conflict.selectPromptShort')
+    default:
+      return t('vaultAudit.repair.selectPromptShort')
+  }
+}
+
+function haystackOf(finding: VaultAuditFinding): string {
+  return [
+    finding.relativePath,
+    finding.configuration ?? '',
+    finding.databaseValue ?? '',
+    finding.fileValue ?? '',
+  ]
+    .join(' ')
+    .toLowerCase()
+}
+
+export function VaultAuditFindings({ findings, kind }: VaultAuditFindingsProps) {
+  const [filterInput, setFilterInput] = useState('')
+  const [filter, setFilter] = useState('')
+  const [actionableOnly, setActionableOnly] = useState(false)
+  // Files are listed by path; the sort module still orders them (and the rows within each).
+  const [sort] = useState<FindingSort>(DEFAULT_FINDING_SORT)
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  const anchorId = useRef<string | null>(null)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setFilter(filterInput), FILTER_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [filterInput])
+
+  // A different category is a different list: an anchor from the last one points at nothing.
+  useEffect(() => {
+    anchorId.current = null
+    setCollapsed(new Set())
+  }, [kind])
+
+  const repair = useVaultAuditRepair()
+  const push = useVaultAuditPush(findings)
+  const conflict = useVaultAuditConflict(findings)
+  const fill = useVaultAuditFill(findings, push.heldByOthers)
+  const { blockedReasonFor, canAdoptFileValue } = conflict
+
+  // The proposal decides what may be written into a reserved map, and it knows two things a
+  // finding does not: whether the row already carries a key for that configuration, and whether
+  // derived tabs are being offered. Reduced to a set of ids so the table can ask per row.
+  const repairable = useMemo(
+    () => new Set(repair.candidates.map((candidate) => candidate.id)),
+    [repair.candidates],
+  )
+
+  const inCategory = useMemo(
+    () => (kind ? findings.filter((finding) => finding.kind === kind) : []),
+    [findings, kind],
+  )
+
+  // The resolution column earns its width only where rows resolve differently, or where a person
+  // has to pick a side; otherwise every row would repeat the heading above the list.
+  const showResolution = useMemo(
+    () => kind === 'conflicting' || new Set(inCategory.map((f) => f.resolution)).size > 1,
+    [kind, inCategory],
+  )
+
+  // The direction, not the availability. A category whose every file is checked out to a colleague
+  // still writes into files, and the action bar has to say so rather than going blank.
+  const action = useMemo(() => categoryDirectionOf(inCategory), [inCategory])
+
+  const sorted = useMemo(() => sortFindings(inCategory, sort), [inCategory, sort])
+
+  // Lower-cased once per category, not once per keystroke per finding.
+  const haystacks = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const finding of inCategory) map.set(finding.id, haystackOf(finding))
+    return map
+  }, [inCategory])
+
+  // Every row of the category, whether or not the filter lets it through. The hidden-selection
+  // count needs the rows the filter removed.
+  const allRows = useMemo<VaultAuditFindingRow[]>(
+    () =>
+      buildFindingRows(sorted, {
+        repairable,
+        heldByOthers: push.heldByOthers,
+        unsavedEdits: fill.unsavedEdits,
+        repairSelected: repair.selectedIds,
+        repairSettled: repair.settledIds,
+        pushSelected: push.selectedFileIds,
+        pushWritten: push.writtenFileIds,
+        fillSelected: fill.selectedIds,
+        fillSettled: fill.settledIds,
+        conflictSelected: conflict.selectedFindingIds,
+        conflictSettled: conflict.settledFindingIds,
+        availability: push.availability,
+        canAdoptFileValue,
+        blockedReasonFor,
+      }),
+    [
+      sorted,
+      repairable,
+      push.heldByOthers,
+      push.selectedFileIds,
+      push.writtenFileIds,
+      push.availability,
+      fill.unsavedEdits,
+      fill.selectedIds,
+      fill.settledIds,
+      repair.selectedIds,
+      repair.settledIds,
+      conflict.selectedFindingIds,
+      conflict.settledFindingIds,
+      canAdoptFileValue,
+      blockedReasonFor,
+    ],
+  )
+
+  const visibleRows = useMemo(() => {
+    const needle = filter.trim().toLowerCase()
+    if (!needle && !actionableOnly) return allRows
+    return allRows.filter((row) => {
+      if (actionableOnly && !row.selectable) return false
+      return !needle || (haystacks.get(row.id) ?? '').includes(needle)
+    })
+  }, [allRows, haystacks, filter, actionableOnly])
+
+  const groups = useMemo(() => groupRowsByFile(visibleRows), [visibleRows])
+  // The order rows are drawn in, file by file. A shift-click range follows this, not the sort.
+  const displayRows = useMemo(() => rowsInDisplayOrder(groups), [groups])
+  const items = useMemo(() => flattenGroups(groups, collapsed), [groups, collapsed])
+
+  const summary = useMemo(() => summarizeSelection(allRows, visibleRows), [allRows, visibleRows])
+
+  const busy = repair.applying || push.running || conflict.applying || fill.applying
+
+  const applySelection = (targets: readonly VaultAuditFindingRow[], selected: boolean) => {
+    const toVault = targets.filter(
+      (row) => row.action.available && row.action.kind === 'write-to-vault',
+    )
+    const toFile = targets.filter(
+      (row) => row.action.available && row.action.kind === 'write-to-file',
+    )
+    const toFill = targets.filter((row) => row.action.available && row.action.kind === 'fill-empty')
+
+    if (toFill.length > 0) {
+      fill.setMany(
+        toFill.map((row) => row.selectionId),
+        selected,
+      )
+    }
+    if (toVault.length > 0) {
+      repair.setMany(
+        toVault.map((row) => row.selectionId),
+        selected,
+      )
+    }
+    if (toFile.length > 0) {
+      push.setManyFiles(
+        toFile.map((row) => row.selectionId),
+        selected,
+      )
+    }
+  }
+
+  const applyBulk = (mode: SelectionMode) => {
+    const change = selectionChangeFor(visibleRows, mode)
+    if (change.deselect.length > 0) applySelection(change.deselect, false)
+    if (change.select.length > 0) applySelection(change.select, true)
+  }
+
+  const clearHidden = () => applySelection(hiddenSelectedRows(allRows, visibleRows), false)
+
+  const handleToggle = (row: VaultAuditFindingRow, shiftKey: boolean) => {
+    const selected = !row.selected
+
+    if (shiftKey) {
+      // Over every row the filter lets through, in the order they are displayed - not over what
+      // happens to be drawn, which is why a range can span hundreds of rows.
+      const span = rangeBetween(
+        displayRows.map((candidate) => candidate.id),
+        anchorId.current,
+        row.id,
+      )
+      if (span) {
+        const spanIds = new Set(span)
+        applySelection(
+          displayRows.filter((candidate) => spanIds.has(candidate.id) && candidate.selectable),
+          selected,
+        )
+        anchorId.current = row.id
+        return
+      }
+    }
+
+    applySelection([row], selected)
+    anchorId.current = row.id
+  }
+
+  // A file's box ticks every value of it that can be ticked, or clears them when all already are.
+  const handleToggleFile = (group: VaultAuditFileGroup) => {
+    const targets = group.rows.filter((row) => row.selectable)
+    applySelection(targets, group.selectedCount < group.selectableCount)
+  }
+
+  const handleToggleCollapsed = (fileId: string) =>
+    setCollapsed((current) => {
+      const next = new Set(current)
+      if (next.has(fileId)) next.delete(fileId)
+      else next.add(fileId)
+      return next
+    })
+
+  const allCollapsed = groups.length > 0 && groups.every((group) => collapsed.has(group.fileId))
+  const toggleCollapseAll = () =>
+    setCollapsed(allCollapsed ? new Set() : new Set(groups.map((group) => group.fileId)))
+
+  const handleConflictChoice = (
+    row: VaultAuditFindingRow,
+    direction: 'write-to-file' | 'write-to-vault',
+  ) => {
+    if (!row.conflict) return
+
+    if (direction === 'write-to-file') {
+      if (row.finding.field === 'revision') return
+      const selected = row.conflict.useBluePlm.selected
+      const fileConflictIds = inCategory
+        .filter(
+          (finding) =>
+            finding.resolution === 'choose-a-side' && finding.fileId === row.finding.fileId,
+        )
+        .map((finding) => finding.id)
+      conflict.setMany(fileConflictIds, false)
+      push.setManyFiles([row.finding.fileId], !selected)
+      return
+    }
+
+    const selected = row.conflict.useFile.selected
+    push.setManyFiles([row.finding.fileId], false)
+    conflict.setMany([row.finding.id], !selected)
+  }
+
+  const choiceRules = useMemo<ConflictChoiceRules>(
+    () => ({
+      canUseBluePlm: (finding) =>
+        finding.field !== 'revision' && !push.heldByOthers.has(finding.fileId),
+      canUseFile: canAdoptFileValue,
+    }),
+    [push.heldByOthers, canAdoptFileValue],
+  )
+
+  const choiceState = useMemo(
+    () => ({ bluePlmFileIds: push.selectedFileIds, fileFindingIds: conflict.selectedFindingIds }),
+    [push.selectedFileIds, conflict.selectedFindingIds],
+  )
+
+  // A pasted table sets each file it names to exactly one side, the way the row buttons do, and
+  // leaves every file it does not name as it was.
+  const applyPastedChoices = (plan: ConflictChoicesPlan) => {
+    const bluePlm = new Set(plan.bluePlmFileIds)
+    const clearedFileValues = inCategory
+      .filter((finding) => finding.resolution === 'choose-a-side' && bluePlm.has(finding.fileId))
+      .map((finding) => finding.id)
+    conflict.setMany(clearedFileValues, false)
+    push.setManyFiles(plan.bluePlmFileIds, true)
+    push.setManyFiles(
+      plan.touchedFileIds.filter((fileId) => !bluePlm.has(fileId)),
+      false,
+    )
+    conflict.setMany(plan.fileFindingIds, true)
+  }
+
+  if (!kind) {
+    return (
+      <p className="text-[13px] text-ui-fg-secondary">{t('vaultAudit.findings.selectPrompt')}</p>
+    )
+  }
+
+  const unit: CountUnit = action === 'write-to-file' ? 'files' : 'values'
+  const filtering = filter.trim() !== '' || actionableOnly
+  const actionableTotal = allRows.filter((row) => row.selectable).length
+  const fileCount = countOf('files', groups.length)
+
+  const selection =
+    summary.selectableUnits > 0 || summary.hiddenSelectedUnits > 0 ? (
+      <VaultAuditSelectionBar
+        summary={summary}
+        unit={unit}
+        prompt={selectPromptFor(kind)}
+        disabled={busy}
+        onSelectAll={() => applyBulk('select-all')}
+        onClear={() => applyBulk('clear')}
+        onInvert={() => applyBulk('invert')}
+        onClearHidden={clearHidden}
+      />
+    ) : null
+
+  return (
+    <section className="flex min-w-0 flex-col overflow-clip rounded-xl border border-ui-divider">
+      <div className="flex flex-wrap items-center gap-2 border-b border-ui-divider bg-ui-nav px-3 py-2">
+        <div className="relative min-w-[12rem] flex-1">
+          <Search
+            size={13}
+            className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-ui-fg-secondary"
+          />
+          <input
+            type="text"
+            value={filterInput}
+            placeholder={t('vaultAudit.findings.filterPlaceholder')}
+            onChange={(event) => setFilterInput(event.target.value)}
+            className={`${FIELD_CLASS} h-7 pl-7 pr-7`}
+          />
+          {filterInput && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterInput('')
+                setFilter('')
+              }}
+              title={t('vaultAudit.findings.clearFilter')}
+              aria-label={t('vaultAudit.findings.clearFilter')}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-ui-fg-secondary hover:text-ui-fg"
+            >
+              <X size={12} />
+            </button>
+          )}
+        </div>
+
+        {actionableTotal > 0 && actionableTotal < allRows.length && (
+          <label
+            className="flex cursor-pointer items-center gap-1.5 text-[13px] text-ui-fg-secondary"
+            title={t('vaultAudit.findings.actionableOnlyHint')}
+          >
+            <Switch size="sm" checked={actionableOnly} onChange={setActionableOnly} />
+            {t('vaultAudit.findings.actionableOnly')}
+          </label>
+        )}
+
+        <span className="text-[12px] tabular-nums text-ui-fg-tertiary">
+          {filtering
+            ? t('vaultAudit.findings.showingPhrase', {
+                shown: visibleRows.length,
+                total: countOf('values', allRows.length),
+              })
+            : t('vaultAudit.findings.totalPhrase', {
+                values: countOf('values', allRows.length),
+                files: fileCount,
+              })}
+        </span>
+
+        {kind === 'conflicting' && (
+          <VaultAuditChoicesTable
+            findings={inCategory}
+            state={choiceState}
+            rules={choiceRules}
+            disabled={busy}
+            onApply={applyPastedChoices}
+          />
+        )}
+
+        {groups.length > 1 && (
+          <button
+            type="button"
+            onClick={toggleCollapseAll}
+            className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[13px] text-ui-fg-secondary hover:bg-ui-hover hover:text-ui-fg"
+          >
+            {allCollapsed
+              ? t('vaultAudit.findings.expandAll')
+              : t('vaultAudit.findings.collapseAll')}
+          </button>
+        )}
+      </div>
+
+      {inCategory.length === 0 && (
+        <p className="px-4 py-6 text-[13px] text-ui-fg-secondary">
+          {t('vaultAudit.findings.none')}
+        </p>
+      )}
+
+      {inCategory.length > 0 && visibleRows.length === 0 && (
+        <p className="px-4 py-6 text-[13px] text-ui-fg-secondary">
+          {t('vaultAudit.findings.noMatches')}
+        </p>
+      )}
+
+      {visibleRows.length > 0 && (
+        <>
+          <VaultAuditFileList
+            items={items}
+            showResolution={showResolution}
+            scrollResetKey={`${kind}|${filter}|${actionableOnly}|${sort.key}|${sort.direction}`}
+            disabled={busy}
+            allSelected={summary.allSelected}
+            someSelected={summary.someSelected}
+            canSelectAny={summary.selectableUnits > 0}
+            onToggleAll={() => applyBulk(summary.allSelected ? 'clear' : 'select-all')}
+            onToggle={handleToggle}
+            onToggleFile={handleToggleFile}
+            onToggleCollapsed={handleToggleCollapsed}
+            onChooseConflict={handleConflictChoice}
+          />
+
+          {/* Stays at the bottom of the scrolling settings area, so the button and the count of
+              what it will write are in reach however far down the page the reader has gone. */}
+          <div className="sticky bottom-0 z-20 max-h-[40vh] overflow-y-auto border-t border-ui-divider bg-ui-nav px-3 py-2.5">
+            {kind === 'conflicting' ? (
+              <VaultAuditConflictActionBar conflict={conflict} push={push} />
+            ) : kind === 'empty-in-database' ? (
+              <VaultAuditFillActionBar fill={fill} selection={selection} />
+            ) : (
+              <VaultAuditActionBar
+                action={action}
+                repair={repair}
+                push={push}
+                selection={selection}
+              />
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}

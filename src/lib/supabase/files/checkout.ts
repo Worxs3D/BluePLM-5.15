@@ -1,0 +1,654 @@
+import { isAdminUser, isInAdministratorsTeam } from '@/lib/isAdminUser'
+import { log } from '@/lib/logger'
+import { buildConfigurationMapPayload } from '@/lib/metadata/configurationMaps'
+
+import { getSupabaseClient } from '../client'
+import { getCurrentUserEmail } from '../auth'
+
+import { nonEmptyText } from './metadataValue'
+
+/** Postgres unique-constraint violation (SQLSTATE 23505). */
+const UNIQUE_VIOLATION = '23505'
+
+// ============================================
+// File Checkout Operations
+// ============================================
+
+/**
+ * Value sent to checkin_file for a metadata field the user intentionally cleared.
+ *
+ * The checkin_file RPC uses COALESCE(p_field, field), so a NULL/omitted parameter
+ * means "leave the existing value unchanged". An empty string is non-NULL, so
+ * COALESCE keeps it and the field is decisively cleared in the database.
+ */
+const CLEARED_METADATA_VALUE = ''
+
+/**
+ * Map a clearable metadata field (part_number/description) to the value passed
+ * to the checkin_file RPC, distinguishing three states:
+ *   - undefined  -> user never touched the field -> omit (RPC keeps existing value)
+ *   - null / ''  -> user intentionally cleared it -> send '' (RPC writes empty)
+ *   - value      -> user set a value             -> send value
+ *
+ * Without this, `value ?? undefined` collapses an intentional clear (null) into
+ * undefined, which JSON-RPC drops, so the cleared value never reaches the server.
+ */
+function toClearableRpcValue(value: string | null | undefined): string | undefined {
+  if (value === undefined) return undefined
+  return value ?? CLEARED_METADATA_VALUE
+}
+
+/**
+ * Update payload for releasing a checkout lock (undoCheckout / adminForceDiscardCheckout).
+ *
+ * file_path/file_name are optional because only undoCheckout() restores them from the
+ * checkout path snapshot - adminForceDiscardCheckout() clears the snapshot without
+ * reverting the path, since an admin releasing someone else's lock has no local copy
+ * of the file to move back.
+ */
+type ReleaseCheckoutUpdate = {
+  checked_out_by: null
+  checked_out_at: null
+  lock_message: null
+  checked_out_by_machine_id: null
+  checked_out_by_machine_name: null
+  checked_out_file_path: null
+  checked_out_file_name: null
+  updated_at: string
+  file_path?: string
+  file_name?: string
+}
+
+/**
+ * The part of the row `checkout_file` returns that callers read back.
+ *
+ * checkout_file() takes the path snapshot from the row's own file_path/file_name at
+ * lock time and then returns `row_to_json(f.*)` of the row it just updated, so both
+ * snapshot columns are always present on success. checkout.ts depends on that: the
+ * store copy of the snapshot is what discard reads to decide whether to rename a file
+ * back, and realtime cannot be relied on to deliver it (it skips files with pending
+ * metadata, and it never arrives at all offline).
+ */
+export interface CheckoutSnapshotFields {
+  checked_out_file_path: string
+  checked_out_file_name: string
+}
+
+/**
+ * Read the snapshot columns off the row the RPC returned. The RPC's payload is
+ * JSONB, so it arrives structurally opaque; anything that does not carry both
+ * columns as strings is reported as no snapshot, leaving the caller to fall back
+ * rather than store a half-populated one.
+ */
+function readCheckoutSnapshot(file: unknown): CheckoutSnapshotFields | undefined {
+  if (typeof file !== 'object' || file === null) return undefined
+
+  const { checked_out_file_path: path, checked_out_file_name: name } = file as Record<
+    string,
+    unknown
+  >
+  if (typeof path !== 'string' || typeof name !== 'string') return undefined
+
+  return { checked_out_file_path: path, checked_out_file_name: name }
+}
+
+/**
+ * Checkout a file using atomic RPC to prevent race conditions
+ * Note: userEmail parameter is kept for API compatibility but no longer used
+ * (RPC handles activity logging internally)
+ */
+export async function checkoutFile(
+  fileId: string,
+  _userId: string, // Unused - the RPC takes the actor from the JWT (5.0)
+  _userEmail: string, // Unused - RPC handles activity logging
+  options?: {
+    message?: string
+    // Pre-computed values to avoid redundant IPC calls in batch operations
+    machineId?: string
+    machineName?: string
+  },
+): Promise<{ success: boolean; file?: CheckoutSnapshotFields; error?: string | null }> {
+  const client = getSupabaseClient()
+
+  // Use pre-computed values if provided, otherwise fetch (for single-file calls)
+  let machineId = options?.machineId
+  let machineName = options?.machineName
+  if (!machineId || !machineName) {
+    const { getMachineId, getMachineName } = await import('../../backup')
+    machineId = machineId || (await getMachineId())
+    machineName = machineName || (await getMachineName())
+  }
+
+  // Use atomic RPC to prevent race conditions
+  const { data, error } = await client.rpc('file_checkout', {
+    p_file_id: fileId,
+    p_machine_id: machineId,
+    p_machine_name: machineName,
+    p_lock_message: options?.message,
+  })
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  // RPC returns JSONB with { success, error?, file? }
+  const result = data as { success: boolean; error?: string; file?: unknown }
+
+  if (!result.success) {
+    return { success: false, error: result.error }
+  }
+
+  // DO NOT add manual activity logging - RPC handles it!
+
+  return { success: true, file: readCheckoutSnapshot(result.file), error: null }
+}
+
+export async function checkinFile(
+  fileId: string,
+  _userId: string, // Unused - the RPC takes the actor from the JWT (5.0)
+  options?: {
+    newContentHash?: string
+    newFileSize?: number
+    comment?: string
+    newFilePath?: string // For moved files - update the server path
+    newFileName?: string // For renamed files - update the server name
+    localActiveVersion?: number // If user rolled to a different version locally, track it to force version increment
+    pendingMetadata?: {
+      part_number?: string | null
+      description?: string | null
+      revision?: string
+      config_tabs?: Record<string, string> // Per-configuration tab numbers
+      config_descriptions?: Record<string, string> // Per-configuration descriptions
+    }
+    /**
+     * The row's committed `custom_properties`, so the per-configuration maps can be sent complete.
+     *
+     * `pendingMetadata.config_tabs` holds only the configurations the user edited. Sent on its own
+     * it is indistinguishable from the file's entire configuration set, which is how check-in used
+     * to erase every configuration nobody touched. Passing the committed side in lets the payload
+     * carry committed-plus-pending, so the request is correct even against a database that still
+     * merges custom_properties with a top-level `||`.
+     */
+    committedCustomProperties?: unknown
+    // Inspection table fingerprint override. Normally omitted: checkin_file computes the
+    // authoritative fingerprint server-side from the live inspection_characteristics rows,
+    // so any inspection edits made during checkout are detected and versioned automatically.
+    inspectionHash?: string
+    // Performance optimizations for batch operations:
+    machineId?: string // Pre-fetched machine ID to avoid N IPC calls for N files
+    skipMachineMismatchCheck?: boolean // Skip the SELECT query for batch operations
+  },
+): Promise<{
+  success: boolean
+  file?: any
+  error?: string | null
+  contentChanged?: boolean
+  metadataChanged?: boolean
+  inspectionChanged?: boolean
+  machineMismatchWarning?: string | null
+}> {
+  const client = getSupabaseClient()
+
+  // Machine mismatch check is optional for batch operations (significant perf savings)
+  // When processing 80 files, this eliminates 80 SELECT queries + 80 getMachineId IPC calls
+  let machineMismatchWarning: string | null = null
+  if (!options?.skipMachineMismatchCheck) {
+    const { data: fileCheck, error: fetchError } = await client
+      .from('file')
+      .select('checked_out_by_machine_id, checked_out_by_machine_name')
+      .eq('id', fileId)
+      .single()
+
+    if (fetchError) {
+      return { success: false, error: fetchError.message }
+    }
+
+    // Check for machine mismatch warning
+    if (fileCheck.checked_out_by_machine_id) {
+      // Use pre-fetched machineId if provided (batch optimization), otherwise fetch
+      let currentMachineId = options?.machineId
+      if (!currentMachineId) {
+        const { getMachineId } = await import('../../backup')
+        currentMachineId = await getMachineId()
+      }
+      if (fileCheck.checked_out_by_machine_id !== currentMachineId) {
+        machineMismatchWarning = `Warning: This file was checked out on ${fileCheck.checked_out_by_machine_name || 'another computer'}. You are checking it in from a different computer.`
+      }
+    }
+  }
+
+  // NOTE: Path/name updates are now handled in the RPC (eliminates separate UPDATE query)
+  // This was a performance optimization - 1 atomic operation instead of 2 separate queries
+
+  // Build the custom_properties patch for the per-configuration maps, committed values included
+  // rather than the edited configurations alone. See buildConfigurationMapPayload.
+  const customPropsUpdate = buildConfigurationMapPayload(
+    options?.committedCustomProperties,
+    options?.pendingMetadata,
+  )
+
+  // Use atomic RPC for checkin - handles versioning, path updates, and activity logging
+  // Path/name updates are now handled in the RPC (performance: eliminates separate UPDATE)
+  const { data, error } = await client.rpc('file_checkin', {
+    p_file_id: fileId,
+    p_new_content_hash: options?.newContentHash,
+    p_new_file_size: options?.newFileSize,
+    p_comment: options?.comment,
+    // Use a clear-aware mapping so an intentional clear (null) is sent as '' and
+    // decisively written, instead of being collapsed to undefined (= "no change").
+    p_part_number: toClearableRpcValue(options?.pendingMetadata?.part_number),
+    p_description: toClearableRpcValue(options?.pendingMetadata?.description),
+    p_revision: options?.pendingMetadata?.revision,
+    p_local_active_version: options?.localActiveVersion,
+    p_custom_properties: customPropsUpdate,
+    p_new_file_path: options?.newFilePath,
+    p_new_file_name: options?.newFileName,
+    p_inspection_hash: options?.inspectionHash,
+  })
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  const result = data as {
+    success: boolean
+    error?: string
+    file?: unknown
+    new_version?: number
+    content_changed?: boolean
+    metadata_changed?: boolean
+    inspection_changed?: boolean
+    version_incremented?: boolean
+  }
+
+  if (!result.success) {
+    return { success: false, error: result.error }
+  }
+
+  // DO NOT add manual activity logging - RPC handles it!
+
+  return {
+    success: true,
+    file: result.file,
+    error: null,
+    contentChanged: result.content_changed,
+    metadataChanged: result.metadata_changed,
+    inspectionChanged: result.inspection_changed,
+    machineMismatchWarning,
+  }
+}
+
+/**
+ * Sync SolidWorks file metadata from SW properties
+ *
+ * Behavior depends on checkout state:
+ * - If file is checked out by current user: updates metadata only, NO version increment
+ *   (version creation happens at check-in via checkin_file RPC)
+ * - If file is NOT checked out: creates a new version for metadata-only update
+ */
+export async function syncSolidWorksFileMetadata(
+  fileId: string,
+  userId: string,
+  metadata: {
+    part_number?: string | null
+    description?: string | null
+    revision?: string | null
+    custom_properties?: Record<string, unknown>
+  },
+): Promise<{ success: boolean; file?: any; error?: string | null }> {
+  const client = getSupabaseClient()
+
+  // Get current file data
+  const { data: file, error: fetchError } = await client
+    .from('file')
+    .select('*')
+    .eq('id', fileId)
+    .single()
+
+  if (fetchError) {
+    return { success: false, error: fetchError.message }
+  }
+
+  // A file that holds no part number, description or revision is not asking for the row's to be
+  // cleared: this relays what was read out of a document, and only check-in carries a user's
+  // clear. Both callers - the SolidWorks panel's refresh and the Vault Audit - would otherwise
+  // blank a populated column whenever the read came back empty. Revision was left out of the
+  // 4.4.5 guard, so an empty or whitespace read still wrote over it.
+  const partNumber = nonEmptyText(metadata.part_number)
+  const description = nonEmptyText(metadata.description)
+  const revision = nonEmptyText(metadata.revision)
+  // `null` is no more a value for the whole property bag than for one column: written, it erased
+  // every configuration's tab and description.
+  const customProperties = metadata.custom_properties ?? undefined
+
+  // Check if any metadata actually changed
+  const partNumberChanged = partNumber !== null && partNumber !== (file.part_number || null)
+  const descriptionChanged = description !== null && description !== (file.description || null)
+  const revisionChanged = revision !== null && revision !== (file.revision || null)
+  const customPropsChanged = customProperties !== undefined
+
+  if (!partNumberChanged && !descriptionChanged && !revisionChanged && !customPropsChanged) {
+    // No changes - return current file
+    return { success: true, file, error: null }
+  }
+
+  // Build update data
+  const updateData: Record<string, any> = {
+    updated_at: new Date().toISOString(),
+    updated_by: userId,
+  }
+
+  if (partNumberChanged) {
+    updateData.part_number = partNumber
+  }
+  if (descriptionChanged) {
+    updateData.description = description
+  }
+  if (revisionChanged) {
+    updateData.revision = revision
+  }
+  if (customPropsChanged) {
+    updateData.custom_properties = customProperties
+  }
+
+  // Check if file is checked out by current user
+  const isCheckedOutByMe = file.checked_out_by === userId
+
+  // Only create a version if file is NOT checked out by current user
+  // When checked out, metadata saves don't create versions - version is created at check-in
+  const shouldCreateVersion = !isCheckedOutByMe
+
+  if (shouldCreateVersion) {
+    // Create new version for this change
+    // Use maybeSingle() since file might not have version history yet (first version)
+    const { data: maxVersionData } = await client
+      .from('file_version')
+      .select('version')
+      .eq('file_id', fileId)
+      .order('version', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    const maxVersionInHistory = maxVersionData?.version || file.version
+    const newVersion = maxVersionInHistory + 1
+    updateData.version = newVersion
+
+    // Create version record with proper error handling
+    const { error: versionError } = await client.from('file_version').insert({
+      file_id: fileId,
+      version: newVersion,
+      revision: updateData.revision || file.revision || '',
+      part_number: updateData.part_number ?? file.part_number ?? null,
+      description: updateData.description ?? file.description ?? null,
+      content_hash: file.content_hash || '',
+      file_size: file.file_size,
+      workflow_state_id: file.workflow_state_id,
+      state: file.state || 'not_tracked',
+      created_by: userId,
+      comment: 'Metadata updated from SolidWorks file properties',
+    })
+
+    if (versionError) {
+      return { success: false, error: `Failed to create version: ${versionError.message}` }
+    }
+  }
+  // If checked out by me: just update metadata, no version increment
+  // Version creation is handled by checkin_file RPC
+
+  // Update the file
+  const { data, error } = await client
+    .from('file')
+    .update(updateData)
+    .eq('id', fileId)
+    .select()
+    .single()
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  // Log activity
+  const changedFields: string[] = []
+  if (partNumberChanged) changedFields.push('part_number')
+  if (descriptionChanged) changedFields.push('description')
+  if (revisionChanged) changedFields.push('revision')
+  if (customPropsChanged) changedFields.push('custom_properties')
+
+  // Log activity synchronously with try/catch
+  // Use 'update' action if checked out (metadata-only), 'checkin' action if version was created
+  try {
+    const userEmail = await getCurrentUserEmail()
+    await client.from('activity').insert({
+      org_id: file.org_id,
+      file_id: fileId,
+      user_id: userId,
+      user_email: userEmail,
+      action: shouldCreateVersion ? 'checkin' : 'update',
+      details: {
+        metadataSync: true,
+        changedFields,
+        source: 'solidworks',
+        versionCreated: shouldCreateVersion,
+        isCheckedOut: isCheckedOutByMe,
+      },
+    })
+  } catch {
+    // Activity logging is non-critical
+  }
+
+  return { success: true, file: data, error: null }
+}
+
+export async function undoCheckout(fileId: string, userId: string) {
+  const client = getSupabaseClient()
+
+  // Verify the user has the file checked out (or is admin)
+  // Use maybeSingle() so a missing/deleted row doesn't throw "Cannot coerce the
+  // result to a single JSON object". The file may have been deleted server-side
+  // (e.g. a ghost left in the cache), in which case the checkout is already gone.
+  const { data: file, error: fetchError } = await client
+    .from('file')
+    .select('*, org_id')
+    .eq('id', fileId)
+    .maybeSingle()
+
+  if (fetchError) {
+    return { success: false, error: fetchError.message }
+  }
+
+  // No row found - the file is already gone, so the user's goal (releasing the
+  // checkout / clearing the ghost) is already achieved. Treat as success.
+  if (!file) {
+    return { success: true, file: null, error: null }
+  }
+
+  if (file.checked_out_by !== userId) {
+    // If file is not checked out by anyone, the user's goal is already achieved
+    // This handles stale local state gracefully (e.g., checkout released from another machine)
+    if (file.checked_out_by === null) {
+      return { success: true, file, error: null }
+    }
+    // File is checked out by someone else - that's a real conflict
+    // Note: Admins should use adminForceDiscardCheckout() instead
+    return { success: false, error: 'File is checked out by another user' }
+  }
+
+  // Release the checkout without saving changes. Both snapshot columns null means an
+  // older lock taken before checked_out_file_path/_name existed - fall back to clearing
+  // the lock alone rather than writing file_path/file_name to null.
+  const hasPathSnapshot = file.checked_out_file_path !== null || file.checked_out_file_name !== null
+
+  // The lock columns alone. Kept separate from the path revert below so the
+  // unique-violation fallback can reuse it verbatim.
+  const lockRelease: ReleaseCheckoutUpdate = {
+    checked_out_by: null,
+    checked_out_at: null,
+    lock_message: null,
+    checked_out_by_machine_id: null,
+    checked_out_by_machine_name: null,
+    checked_out_file_path: null,
+    checked_out_file_name: null,
+    // Must bump updated_at so delta sync picks up the change (cache uses updated_at as watermark)
+    updated_at: new Date().toISOString(),
+  }
+
+  const releaseUpdate: ReleaseCheckoutUpdate = { ...lockRelease }
+
+  if (hasPathSnapshot) {
+    // The rename or move was already pushed to file_path/file_name live by renameCommand
+    // or moveCommand, so restoring here is what makes the server row agree with the local
+    // file discard is about to rename back to.
+    if (file.checked_out_file_path !== null) releaseUpdate.file_path = file.checked_out_file_path
+    if (file.checked_out_file_name !== null) releaseUpdate.file_name = file.checked_out_file_name
+  }
+
+  const releaseCheckout = (update: ReleaseCheckoutUpdate) =>
+    client.from('file').update(update).eq('id', fileId).select().single()
+
+  let { data, error } = await releaseCheckout(releaseUpdate)
+
+  // The path revert can collide with files' unique (vault_id, LOWER(file_path))
+  // index when another row took the checkout-time path while this file was
+  // renamed away from it. Releasing the lock matters more than the revert: by the
+  // time undoCheckout runs, discard has already renamed and re-downloaded the
+  // local file, and failing here leaves a lock that retrying can never clear.
+  if (error?.code === UNIQUE_VIOLATION && releaseUpdate.file_path !== undefined) {
+    log.warn('[Checkout]', 'Restoring the checkout-time path collided, releasing the lock only', {
+      fileId,
+      checkedOutFilePath: file.checked_out_file_path,
+      error: error.message,
+    })
+    const fallback = await releaseCheckout(lockRelease)
+    data = fallback.data
+    error = fallback.error
+  }
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+  if (!data) {
+    return { success: false, error: 'Update failed - no rows affected (check permissions)' }
+  }
+
+  return { success: true, file: data, error: null }
+}
+
+// ============================================
+// Admin Force Check-In Operations
+// ============================================
+
+/**
+ * Admin force discard checkout - discards the checkout without saving changes
+ * Use this when the user is offline or unresponsive
+ */
+export async function adminForceDiscardCheckout(
+  fileId: string,
+  adminUserId: string,
+): Promise<{ success: boolean; file?: any; error?: string }> {
+  const client = getSupabaseClient()
+
+  // Verify admin
+  const { data: adminUser, error: adminError } = await client
+    .from('app_user')
+    .select('role, org_id')
+    .eq('id', adminUserId)
+    .single()
+
+  if (adminError || !adminUser) {
+    return { success: false, error: 'Only admins can force discard checkouts' }
+  }
+
+  // Admin is the role column OR membership of the Administrators team
+  let isAdmin = isAdminUser(adminUser.role, null)
+  if (!isAdmin) {
+    const { data: memberships, error: teamError } = await client
+      .from('team_member')
+      .select('team:team!inner(name)')
+      .eq('user_id', adminUserId)
+    if (!teamError) {
+      isAdmin = isInAdministratorsTeam(
+        (memberships || []).map((membership) => ({
+          name: (membership.team as { name?: string } | null)?.name ?? '',
+        })),
+      )
+    }
+  }
+
+  if (!isAdmin) {
+    return { success: false, error: 'Only admins can force discard checkouts' }
+  }
+
+  // Get the file info
+  const { data: file, error: fetchError } = await client
+    .from('file')
+    .select('*')
+    .eq('id', fileId)
+    .single()
+
+  if (fetchError) {
+    return { success: false, error: fetchError.message }
+  }
+
+  if (!file.checked_out_by) {
+    return { success: false, error: 'File is not checked out' }
+  }
+
+  // Get the checked out user info separately
+  let checkedOutUser: { id: string; email: string; full_name: string | null } | null = null
+  const { data: userData } = await client
+    .from('app_user')
+    .select('id, email, full_name')
+    .eq('id', file.checked_out_by)
+    .single()
+
+  if (userData) {
+    checkedOutUser = userData
+  }
+
+  // Release the checkout without saving changes. Unlike undoCheckout(), the path is
+  // never reverted here - an admin releasing someone else's lock has no local copy of
+  // the file to move back, so only the lock and the now-stale snapshot are cleared.
+  // Must bump updated_at so delta sync picks up the change (cache uses updated_at as watermark)
+  const releaseUpdate: ReleaseCheckoutUpdate = {
+    checked_out_by: null,
+    checked_out_at: null,
+    lock_message: null,
+    checked_out_by_machine_id: null,
+    checked_out_by_machine_name: null,
+    checked_out_file_path: null,
+    checked_out_file_name: null,
+    updated_at: new Date().toISOString(),
+  }
+
+  const { data, error } = await client
+    .from('file')
+    .update(releaseUpdate)
+    .eq('id', fileId)
+    .select()
+    .single()
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  // Log activity synchronously with try/catch
+  try {
+    const adminEmail = await getCurrentUserEmail()
+    await client.from('activity').insert({
+      org_id: file.org_id,
+      file_id: fileId,
+      user_id: adminUserId,
+      user_email: adminEmail,
+      action: 'update' as const,
+      details: {
+        admin_action: 'force_discard',
+        previousCheckoutUser: checkedOutUser?.email || checkedOutUser?.id,
+        previousCheckoutUserName: checkedOutUser?.full_name,
+      },
+    })
+  } catch {
+    // Activity logging is non-critical
+  }
+
+  return { success: true, file: data }
+}

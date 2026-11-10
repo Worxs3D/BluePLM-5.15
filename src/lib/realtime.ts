@@ -1,0 +1,975 @@
+/**
+ * BluePLM Realtime Subscriptions
+ *
+ * Provides instant updates across all connected clients for:
+ * - Checkout locks (critical for conflict prevention)
+ * - Version changes (know when your copy is stale)
+ * - State changes (see releases in real-time)
+ *
+ * New files require manual refresh (F5) - less critical.
+ *
+ * Deletes (schema 502): the publication sends no DELETE events, because Realtime cannot check
+ * RLS on a deleted row and sent its key to every subscriber in every organization. Each channel
+ * that acts on deletes adds `onRowDeleted` for its table and gets the delete from a
+ * `realtime_tombstone` insert, which RLS does filter. Only the deleted row's key is known, as it
+ * was with DELETE events.
+ */
+
+import { supabase } from './supabase'
+import { onRowDeleted } from './realtimeTombstones'
+import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js'
+import type { PDMFile } from '../types/pdm'
+import type { Organization } from '../types/pdm'
+
+type FileChangeCallback = (
+  eventType: 'INSERT' | 'UPDATE' | 'DELETE',
+  file: PDMFile,
+  oldFile?: PDMFile,
+) => void
+
+type ActivityCallback = (activity: {
+  action: string
+  file_id: string | null
+  user_email: string
+  details: Record<string, unknown>
+  created_at: string
+}) => void
+
+type OrganizationChangeCallback = (
+  eventType: 'UPDATE',
+  org: Organization,
+  oldOrg?: Organization,
+) => void
+
+type ColorSwatchChangeCallback = (
+  eventType: 'INSERT' | 'DELETE',
+  swatch: {
+    id: string
+    color: string
+    org_id: string | null
+    user_id: string | null
+    created_at: string
+  },
+) => void
+
+type VaultChangeCallback = (
+  eventType: 'INSERT' | 'UPDATE' | 'DELETE',
+  vault: { id: string; name: string; slug: string; org_id: string; is_default: boolean | null },
+  oldVault?: { id: string; name: string; slug: string; org_id: string; is_default: boolean | null },
+) => void
+
+// folders has no dedicated domain type in src/types/pdm.ts (unlike files/PDMFile) -
+// it exists only to persist empty-folder structure, see supabase/modules/10-source-files.sql.
+// This mirrors the row shape schema 101 publishes, the same way VaultChangeCallback
+// above declares its row shape inline rather than importing the generated one.
+export interface FolderRealtimeRow {
+  id: string
+  org_id: string
+  vault_id: string
+  folder_path: string
+  created_at: string | null
+  created_by: string | null
+  deleted_at: string | null
+  deleted_by: string | null
+}
+
+type FolderChangeCallback = (
+  eventType: 'INSERT' | 'UPDATE' | 'DELETE',
+  folder: FolderRealtimeRow,
+  oldFolder?: FolderRealtimeRow,
+) => void
+
+let filesChannel: RealtimeChannel | null = null
+let activityChannel: RealtimeChannel | null = null
+let organizationChannel: RealtimeChannel | null = null
+let colorSwatchesChannel: RealtimeChannel | null = null
+let permissionsChannel: RealtimeChannel | null = null
+let vaultsChannel: RealtimeChannel | null = null
+let memberChangesChannel: RealtimeChannel | null = null
+let foldersChannel: RealtimeChannel | null = null
+let notificationsChannel: RealtimeChannel | null = null
+let supplyOrdersChannel: RealtimeChannel | null = null
+let outputRequestsChannel: RealtimeChannel | null = null
+
+/** The `notifications` columns a client toast needs (RLS lets a user read only their own rows). */
+export interface NotificationRealtimeRow {
+  id: string
+  user_id: string
+  type: string
+  title: string
+  message: string | null
+  entity_type: string | null
+  entity_id: string | null
+  /** Where in the entity it happened (a review comment's file and thread, schema 514). */
+  action_url?: string | null
+  priority: string | null
+  created_at: string | null
+}
+
+/**
+ * How to subscribe each live channel again with the arguments it was made with. The health
+ * monitor (src/lib/health/healthMonitor.ts) uses it when a channel has stopped being joined and
+ * supabase-js has not brought it back: resubscribing replaces the channel, as a fresh subscribe
+ * does, and the files channel then catches up through the same reload a rejoin triggers.
+ */
+const rebuilders = new Map<string, () => void>()
+let filesCatchUp: (() => void) | null = null
+
+// Callback type for permission/access changes
+type PermissionChangeCallback = (
+  changeType:
+    | 'vault_access'
+    | 'team_vault_access'
+    | 'team_member'
+    | 'user_permission'
+    | 'teams'
+    | 'workflow_role'
+    | 'job_title',
+  eventType: 'INSERT' | 'UPDATE' | 'DELETE',
+  userId?: string,
+) => void
+
+// Callback type for member attribute changes (org-wide, for admin views)
+type MemberChangeCallback = (
+  changeType: 'team_member' | 'workflow_role' | 'job_title',
+  eventType: 'INSERT' | 'UPDATE' | 'DELETE',
+  userId: string,
+) => void
+
+/**
+ * Subscribe to real-time file changes for an organization
+ *
+ * Updates are instant (<100ms) for:
+ * - checked_out_by changes (lock acquired/released)
+ * - version increments (new version checked in)
+ * - state changes (WIP → Released)
+ * - revision changes
+ */
+export function subscribeToFiles(
+  orgId: string,
+  onFileChange: FileChangeCallback,
+  onResubscribed?: () => void,
+): () => void {
+  rebuilders.set('files', () => subscribeToFiles(orgId, onFileChange, onResubscribed))
+  filesCatchUp = onResubscribed ?? null
+  // Unsubscribe from previous channel if exists
+  if (filesChannel) {
+    filesChannel.unsubscribe()
+  }
+
+  // supabase-js rejoins a channel after its socket drops and reports SUBSCRIBED again, but it
+  // does not replay the changes sent while it was away. The rejoin is the cue to catch up.
+  let joinedBefore = false
+  let lostSinceJoin = false
+  const onStatus = (status: string) => {
+    if (status === 'SUBSCRIBED') {
+      if (joinedBefore && lostSinceJoin) onResubscribed?.()
+      joinedBefore = true
+      lostSinceJoin = false
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+      lostSinceJoin = true
+    }
+  }
+
+  filesChannel = supabase
+    .channel(`files:${orgId}`)
+    .on<PDMFile>(
+      'postgres_changes',
+      {
+        event: '*', // INSERT, UPDATE, DELETE
+        schema: 'public',
+        table: 'file',
+        filter: `org_id=eq.${orgId}`,
+      },
+      (payload: RealtimePostgresChangesPayload<PDMFile>) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        const newFile = payload.new as PDMFile
+        const oldFile = payload.old as PDMFile | undefined
+        onFileChange(eventType, newFile, oldFile)
+      },
+    )
+  onRowDeleted(filesChannel, 'file', (row) => {
+    const gone = { id: row.row_id } as PDMFile
+    onFileChange('DELETE', gone, gone)
+  })
+  filesChannel.subscribe(onStatus)
+
+  // Return unsubscribe function
+  return () => {
+    rebuilders.delete('files')
+    if (filesChannel) {
+      filesChannel.unsubscribe()
+      filesChannel = null
+    }
+  }
+}
+
+/**
+ * Subscribe to real-time folder changes for an organization
+ *
+ * `folders` only persists explicit records for otherwise-empty directories
+ * (schema v49) - most folders are implied by file paths and generate no rows
+ * here at all. The case this exists for: a folder deleted while it held no
+ * files produces zero `files` events, so this is the only realtime signal
+ * that reaches another client at all (schema v101 - see
+ * supabase/modules/10-source-files.sql REALTIME section for the
+ * REPLICA IDENTITY FULL + publication membership this depends on).
+ *
+ * Like `subscribeToFiles`, this is org-wide: it delivers events for every
+ * vault in the organization, so callers must filter by vault themselves.
+ */
+export function subscribeToFolders(
+  orgId: string,
+  onFolderChange: FolderChangeCallback,
+): () => void {
+  rebuilders.set('folders', () => subscribeToFolders(orgId, onFolderChange))
+  // Unsubscribe from previous channel if exists
+  if (foldersChannel) {
+    foldersChannel.unsubscribe()
+  }
+
+  foldersChannel = supabase
+    .channel(`folders:${orgId}`)
+    .on<FolderRealtimeRow>(
+      'postgres_changes',
+      {
+        event: '*', // INSERT, UPDATE, DELETE
+        schema: 'public',
+        table: 'folder',
+        filter: `org_id=eq.${orgId}`,
+      },
+      (payload: RealtimePostgresChangesPayload<FolderRealtimeRow>) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        const newFolder = payload.new as FolderRealtimeRow
+        const oldFolder = payload.old as FolderRealtimeRow | undefined
+        onFolderChange(eventType, newFolder, oldFolder)
+      },
+    )
+  onRowDeleted(foldersChannel, 'folder', (row) => {
+    const gone = { id: row.row_id, org_id: row.org_id, vault_id: row.vault_id } as FolderRealtimeRow
+    onFolderChange('DELETE', gone, gone)
+  })
+  foldersChannel.subscribe()
+
+  // Return unsubscribe function
+  return () => {
+    rebuilders.delete('folders')
+    if (foldersChannel) {
+      foldersChannel.unsubscribe()
+      foldersChannel = null
+    }
+  }
+}
+
+/**
+ * Subscribe to activity feed for real-time notifications
+ *
+ * Shows toast/notifications when:
+ * - Someone checks out a file you're watching
+ * - A file you care about gets a new version
+ * - Files change state
+ */
+export function subscribeToActivity(orgId: string, onActivity: ActivityCallback): () => void {
+  rebuilders.set('activity', () => subscribeToActivity(orgId, onActivity))
+  if (activityChannel) {
+    activityChannel.unsubscribe()
+  }
+
+  activityChannel = supabase
+    .channel(`activity:${orgId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'activity',
+        filter: `org_id=eq.${orgId}`,
+      },
+      (payload) => {
+        onActivity(
+          payload.new as {
+            action: string
+            file_id: string | null
+            user_email: string
+            details: Record<string, unknown>
+            created_at: string
+          },
+        )
+      },
+    )
+    .subscribe()
+
+  return () => {
+    rebuilders.delete('activity')
+    if (activityChannel) {
+      activityChannel.unsubscribe()
+      activityChannel = null
+    }
+  }
+}
+
+/**
+ * Subscribe to organization settings changes for real-time sync
+ *
+ * Updates are instant for:
+ * - Integration settings (API URLs, license keys)
+ * - Google Drive configuration
+ * - Any other org-level settings
+ *
+ * This ensures all users in an org see settings changes immediately
+ * without needing to refresh.
+ */
+export function subscribeToOrganization(
+  orgId: string,
+  onOrgChange: OrganizationChangeCallback,
+): () => void {
+  rebuilders.set('organization', () => subscribeToOrganization(orgId, onOrgChange))
+  // Unsubscribe from previous channel if exists
+  if (organizationChannel) {
+    organizationChannel.unsubscribe()
+  }
+
+  organizationChannel = supabase
+    .channel(`organization:${orgId}`)
+    .on<Organization>(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'organization',
+        filter: `id=eq.${orgId}`,
+      },
+      (payload: RealtimePostgresChangesPayload<Organization>) => {
+        const newOrg = payload.new as Organization
+        const oldOrg = payload.old as Organization | undefined
+        onOrgChange('UPDATE', newOrg, oldOrg)
+      },
+    )
+    .subscribe()
+
+  // Return unsubscribe function
+  return () => {
+    rebuilders.delete('organization')
+    if (organizationChannel) {
+      organizationChannel.unsubscribe()
+      organizationChannel = null
+    }
+  }
+}
+
+/**
+ * Subscribe to org color swatch changes for real-time sync
+ *
+ * Updates are instant for:
+ * - New org colors added by admins
+ * - Org colors deleted by admins
+ *
+ * This ensures all users see shared color palette changes immediately.
+ */
+export function subscribeToColorSwatches(
+  orgId: string,
+  onSwatchChange: ColorSwatchChangeCallback,
+): () => void {
+  rebuilders.set('color_swatch', () => subscribeToColorSwatches(orgId, onSwatchChange))
+  // Unsubscribe from previous channel if exists
+  if (colorSwatchesChannel) {
+    colorSwatchesChannel.unsubscribe()
+  }
+
+  colorSwatchesChannel = supabase
+    .channel(`color_swatches:${orgId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'color_swatch',
+        filter: `org_id=eq.${orgId}`,
+      },
+      (payload) => {
+        onSwatchChange(
+          'INSERT',
+          payload.new as {
+            id: string
+            color: string
+            org_id: string | null
+            user_id: string | null
+            created_at: string
+          },
+        )
+      },
+    )
+  onRowDeleted(colorSwatchesChannel, 'color_swatch', (row) => {
+    onSwatchChange('DELETE', {
+      id: row.row_id,
+      color: '',
+      org_id: row.org_id,
+      user_id: null,
+      created_at: row.created_at,
+    })
+  })
+  colorSwatchesChannel.subscribe()
+
+  // Return unsubscribe function
+  return () => {
+    rebuilders.delete('color_swatch')
+    if (colorSwatchesChannel) {
+      colorSwatchesChannel.unsubscribe()
+      colorSwatchesChannel = null
+    }
+  }
+}
+
+/**
+ * Subscribe to vault CRUD changes for an organization
+ *
+ * Updates are instant for:
+ * - Vault created
+ * - Vault renamed
+ * - Vault deleted
+ * - Default vault changed
+ *
+ * This ensures all admins see vault changes immediately.
+ */
+export function subscribeToVaults(orgId: string, onVaultChange: VaultChangeCallback): () => void {
+  rebuilders.set('vaults', () => subscribeToVaults(orgId, onVaultChange))
+  // Unsubscribe from previous channel if exists
+  if (vaultsChannel) {
+    vaultsChannel.unsubscribe()
+  }
+
+  vaultsChannel = supabase
+    .channel(`vaults:${orgId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'vault',
+        filter: `org_id=eq.${orgId}`,
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        const newVault = payload.new as {
+          id: string
+          name: string
+          slug: string
+          org_id: string
+          is_default: boolean | null
+        }
+        const oldVault = payload.old as
+          | { id: string; name: string; slug: string; org_id: string; is_default: boolean | null }
+          | undefined
+        onVaultChange(eventType, newVault, oldVault)
+      },
+    )
+  onRowDeleted(vaultsChannel, 'vault', (row) => {
+    const gone = { id: row.row_id, name: '', slug: '', org_id: row.org_id, is_default: null }
+    onVaultChange('DELETE', gone, gone)
+  })
+  vaultsChannel.subscribe()
+
+  // Return unsubscribe function
+  return () => {
+    rebuilders.delete('vaults')
+    if (vaultsChannel) {
+      vaultsChannel.unsubscribe()
+      vaultsChannel = null
+    }
+  }
+}
+
+/**
+ * Subscribe to output requests (schema 515): inserts and updates of `version_output_request` in
+ * the organization, as the new row. RLS filters the events like reads (the file's vault).
+ */
+export function subscribeToOutputRequests(orgId: string, onRequestChange: (row: unknown) => void): () => void {
+  rebuilders.set('output_requests', () => subscribeToOutputRequests(orgId, onRequestChange))
+  if (outputRequestsChannel) {
+    outputRequestsChannel.unsubscribe()
+  }
+  outputRequestsChannel = supabase
+    .channel(`output_requests:${orgId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'version_output_request', filter: `org_id=eq.${orgId}` },
+      (payload) => onRequestChange(payload.new),
+    )
+  outputRequestsChannel.subscribe()
+
+  return () => {
+    rebuilders.delete('output_requests')
+    if (outputRequestsChannel) {
+      outputRequestsChannel.unsubscribe()
+      outputRequestsChannel = null
+    }
+  }
+}
+
+/**
+ * Subscribe to order changes (schema 513): inserts and updates of `supply_order` and
+ * `supply_order_line` in the organization, as the id of the order they belong to. RLS filters
+ * the events like reads, so a line in a vault this user cannot read never arrives. An order
+ * delete arrives as a `supply_order` tombstone; removing lines sends no line event but updates the
+ * order's `line_count` and `updated_at`, which does. Callers debounce: one save can touch many
+ * lines.
+ */
+export function subscribeToSupplyOrders(
+  orgId: string,
+  onOrderChange: (orderId: string, table: 'supply_order' | 'supply_order_line') => void,
+): () => void {
+  rebuilders.set('supply_orders', () => subscribeToSupplyOrders(orgId, onOrderChange))
+  if (supplyOrdersChannel) {
+    supplyOrdersChannel.unsubscribe()
+  }
+
+  const idOf = (row: unknown, key: 'id' | 'order_id'): string | null => {
+    const value = row && typeof row === 'object' ? (row as Record<string, unknown>)[key] : null
+    return typeof value === 'string' && value ? value : null
+  }
+  supplyOrdersChannel = supabase
+    .channel(`supply_orders:${orgId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'supply_order', filter: `org_id=eq.${orgId}` },
+      (payload) => {
+        const id = idOf(payload.new, 'id')
+        if (id) onOrderChange(id, 'supply_order')
+      },
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'supply_order_line', filter: `org_id=eq.${orgId}` },
+      (payload) => {
+        const id = idOf(payload.new, 'order_id')
+        if (id) onOrderChange(id, 'supply_order_line')
+      },
+    )
+  // An order delete arrives as a tombstone (0513); refreshing the order finds it gone.
+  onRowDeleted(supplyOrdersChannel, 'supply_order', (row) => onOrderChange(row.row_id, 'supply_order'))
+  supplyOrdersChannel.subscribe()
+
+  return () => {
+    rebuilders.delete('supply_orders')
+    if (supplyOrdersChannel) {
+      supplyOrdersChannel.unsubscribe()
+      supplyOrdersChannel = null
+    }
+  }
+}
+
+/**
+ * Subscribe to org-wide member attribute changes
+ *
+ * Used by admin views (e.g., TeamMembersSettings) to see real-time updates when:
+ * - Users are added/removed from teams
+ * - Users are assigned/unassigned workflow roles
+ * - Users are assigned/unassigned job titles
+ *
+ * Note: These tables don't have org_id directly, so we subscribe to all changes
+ * and let the callback handler filter/refresh as needed. The subscription is
+ * scoped by channel name to avoid conflicts with other orgs.
+ */
+export function subscribeToMemberChanges(
+  orgId: string,
+  onMemberChange: MemberChangeCallback,
+): () => void {
+  rebuilders.set('member_changes', () => subscribeToMemberChanges(orgId, onMemberChange))
+  // Unsubscribe from previous channel if exists
+  if (memberChangesChannel) {
+    memberChangesChannel.unsubscribe()
+  }
+
+  memberChangesChannel = supabase
+    .channel(`member_changes:${orgId}`)
+    // Team membership changes (all users)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'team_member',
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        const record = (payload.new || payload.old) as { user_id?: string }
+        if (record?.user_id) {
+          onMemberChange('team_member', eventType, record.user_id)
+        }
+      },
+    )
+    // Workflow role assignment changes (all users)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'user_workflow_role',
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        const record = (payload.new || payload.old) as { user_id?: string }
+        if (record?.user_id) {
+          onMemberChange('workflow_role', eventType, record.user_id)
+        }
+      },
+    )
+    // Job title assignment changes (all users)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'user_job_title',
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        const record = (payload.new || payload.old) as { user_id?: string }
+        if (record?.user_id) {
+          onMemberChange('job_title', eventType, record.user_id)
+        }
+      },
+    )
+  onRowDeleted(memberChangesChannel, 'team_member', (row) => {
+    if (row.subject_user_id) onMemberChange('team_member', 'DELETE', row.subject_user_id)
+  })
+  onRowDeleted(memberChangesChannel, 'user_workflow_role', (row) => {
+    if (row.subject_user_id) onMemberChange('workflow_role', 'DELETE', row.subject_user_id)
+  })
+  memberChangesChannel.subscribe()
+
+  // Return unsubscribe function
+  return () => {
+    rebuilders.delete('member_changes')
+    if (memberChangesChannel) {
+      memberChangesChannel.unsubscribe()
+      memberChangesChannel = null
+    }
+  }
+}
+
+/**
+ * Check if member changes realtime is connected
+ */
+export function isMemberChangesRealtimeConnected(): boolean {
+  return memberChangesChannel !== null
+}
+
+/**
+ * Subscribe to permission-related changes for a user
+ *
+ * Updates are instant for:
+ * - vault_access: Individual user vault access grants/revocations
+ * - team_vault_access: Team-level vault access changes
+ * - team_members: User added/removed from teams
+ * - user_permissions: Individual permission changes
+ * - teams: Team created/renamed/deleted
+ * - workflow_roles: User workflow role assignments
+ * - job_titles: User job title assignments
+ *
+ * This ensures users see access changes immediately without refreshing.
+ * The callback is fired with the change type so the app can reload the appropriate data.
+ */
+export function subscribeToPermissions(
+  userId: string,
+  orgId: string,
+  onPermissionChange: PermissionChangeCallback,
+): () => void {
+  rebuilders.set('permissions', () => subscribeToPermissions(userId, orgId, onPermissionChange))
+  // Unsubscribe from previous channel if exists
+  if (permissionsChannel) {
+    permissionsChannel.unsubscribe()
+  }
+
+  // Create a single channel that listens to multiple tables
+  // We use the org filter where available, and filter by user in the callback
+  permissionsChannel = supabase
+    .channel(`permissions:${userId}`)
+    // Individual vault access changes for this user
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'vault_access',
+        filter: `user_id=eq.${userId}`,
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        onPermissionChange('vault_access', eventType, userId)
+      },
+    )
+    // Team vault access changes (affects user if they're in that team)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'team_vault_access',
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        onPermissionChange('team_vault_access', eventType)
+      },
+    )
+    // Team membership changes for this user
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'team_member',
+        filter: `user_id=eq.${userId}`,
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        onPermissionChange('team_member', eventType, userId)
+      },
+    )
+    // Individual permission changes for this user
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'user_permission',
+        filter: `user_id=eq.${userId}`,
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        onPermissionChange('user_permission', eventType, userId)
+      },
+    )
+    // Workflow role assignment changes for this user
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'user_workflow_role',
+        filter: `user_id=eq.${userId}`,
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        onPermissionChange('workflow_role', eventType, userId)
+      },
+    )
+    // Job title assignment changes for this user
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'user_job_title',
+        filter: `user_id=eq.${userId}`,
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        onPermissionChange('job_title', eventType, userId)
+      },
+    )
+    // Also listen for user role changes (admin making someone engineer, etc)
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'app_user',
+        filter: `id=eq.${userId}`,
+      },
+      (payload) => {
+        const newUser = payload.new as { role?: string }
+        const oldUser = payload.old as { role?: string }
+        if (newUser?.role !== oldUser?.role) {
+          onPermissionChange('user_permission', 'UPDATE', userId)
+        }
+      },
+    )
+    // Team CRUD changes (team created/renamed/deleted)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'team',
+        filter: `org_id=eq.${orgId}`,
+      },
+      (payload) => {
+        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE'
+        onPermissionChange('teams', eventType)
+      },
+    )
+  // A delete names its member; the old DELETE events ignored the user filter and reached everyone.
+  onRowDeleted(permissionsChannel, 'vault_access', (row) => {
+    if (row.subject_user_id === userId) onPermissionChange('vault_access', 'DELETE', userId)
+  })
+  onRowDeleted(permissionsChannel, 'team_member', (row) => {
+    if (row.subject_user_id === userId) onPermissionChange('team_member', 'DELETE', userId)
+  })
+  onRowDeleted(permissionsChannel, 'user_workflow_role', (row) => {
+    if (row.subject_user_id === userId) onPermissionChange('workflow_role', 'DELETE', userId)
+  })
+  onRowDeleted(permissionsChannel, 'team', () => onPermissionChange('teams', 'DELETE'))
+  permissionsChannel.subscribe()
+
+  // Return unsubscribe function
+  return () => {
+    rebuilders.delete('permissions')
+    if (permissionsChannel) {
+      permissionsChannel.unsubscribe()
+      permissionsChannel = null
+    }
+  }
+}
+
+/**
+ * Check if permissions realtime is connected
+ */
+export function isPermissionsRealtimeConnected(): boolean {
+  return permissionsChannel !== null
+}
+
+
+/**
+ * Subscribe to the signed-in user's new notifications (review requests, decisions, rounds...).
+ * The review RPCs insert them in the same transaction as the change they announce.
+ */
+export function subscribeToNotifications(
+  userId: string,
+  onNotification: (row: NotificationRealtimeRow) => void,
+): () => void {
+  rebuilders.set('notifications', () => subscribeToNotifications(userId, onNotification))
+  if (notificationsChannel) {
+    notificationsChannel.unsubscribe()
+  }
+
+  notificationsChannel = supabase
+    .channel(`notifications:${userId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'notification',
+        filter: `user_id=eq.${userId}`,
+      },
+      (payload) => {
+        onNotification(payload.new as NotificationRealtimeRow)
+      },
+    )
+    .subscribe()
+
+  return () => {
+    rebuilders.delete('notifications')
+    if (notificationsChannel) {
+      notificationsChannel.unsubscribe()
+      notificationsChannel = null
+    }
+  }
+}
+
+/** The live channels by kind, with realtime-js's state for each ('joined', 'errored', ...). */
+export function realtimeChannelStates(): Array<{ kind: string; state: string }> {
+  const channels: Array<[string, RealtimeChannel | null]> = [
+    ['files', filesChannel],
+    ['folders', foldersChannel],
+    ['activity', activityChannel],
+    ['organization', organizationChannel],
+    ['color_swatch', colorSwatchesChannel],
+    ['vaults', vaultsChannel],
+    ['member_changes', memberChangesChannel],
+    ['permissions', permissionsChannel],
+    ['notifications', notificationsChannel],
+    ['supply_orders', supplyOrdersChannel],
+    ['output_requests', outputRequestsChannel],
+  ]
+  return channels
+    .filter((entry): entry is [string, RealtimeChannel] => entry[1] !== null)
+    .map(([kind, channel]) => ({ kind, state: String(channel.state ?? 'unknown') }))
+}
+
+/** Subscribe `kinds` again and catch the files channel up. Returns the kinds resubscribed. */
+export function resubscribeRealtime(kinds: readonly string[]): string[] {
+  const done: string[] = []
+  for (const kind of kinds) {
+    const rebuild = rebuilders.get(kind)
+    if (!rebuild) continue
+    rebuild()
+    done.push(kind)
+  }
+  if (done.includes('files')) filesCatchUp?.()
+  return done
+}
+
+/**
+ * Unsubscribe from all realtime channels
+ */
+export function unsubscribeAll() {
+  rebuilders.clear()
+  filesCatchUp = null
+  if (filesChannel) {
+    filesChannel.unsubscribe()
+    filesChannel = null
+  }
+  if (activityChannel) {
+    activityChannel.unsubscribe()
+    activityChannel = null
+  }
+  if (organizationChannel) {
+    organizationChannel.unsubscribe()
+    organizationChannel = null
+  }
+  if (colorSwatchesChannel) {
+    colorSwatchesChannel.unsubscribe()
+    colorSwatchesChannel = null
+  }
+  if (permissionsChannel) {
+    permissionsChannel.unsubscribe()
+    permissionsChannel = null
+  }
+  if (vaultsChannel) {
+    vaultsChannel.unsubscribe()
+    vaultsChannel = null
+  }
+  if (memberChangesChannel) {
+    memberChangesChannel.unsubscribe()
+    memberChangesChannel = null
+  }
+  if (foldersChannel) {
+    foldersChannel.unsubscribe()
+    foldersChannel = null
+  }
+  if (notificationsChannel) {
+    notificationsChannel.unsubscribe()
+    notificationsChannel = null
+  }
+  if (supplyOrdersChannel) {
+    supplyOrdersChannel.unsubscribe()
+    supplyOrdersChannel = null
+  }
+  if (outputRequestsChannel) {
+    outputRequestsChannel.unsubscribe()
+    outputRequestsChannel = null
+  }
+}
+
+/**
+ * Check if realtime is connected
+ */
+export function isRealtimeConnected(): boolean {
+  return filesChannel !== null && activityChannel !== null
+}
+
+/**
+ * Check if organization realtime is connected
+ */
+export function isOrgRealtimeConnected(): boolean {
+  return organizationChannel !== null
+}
+
+/**
+ * Check if vaults realtime is connected
+ */
+export function isVaultsRealtimeConnected(): boolean {
+  return vaultsChannel !== null
+}

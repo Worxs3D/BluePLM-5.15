@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    
+    // Strict type checking
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@web/*": ["web/src/*"]
+    }
+  },
+  // `scripts/**/*.ts` is checked here rather than under tsconfig.node.json because
+  // scripts/repair-config-maps.ts imports src/lib/metadata/* by explicit `.ts` specifier, which
+  // needs the `allowImportingTsExtensions` and `bundler` resolution this config sets. Checking it
+  // against the same config as the modules it reuses is also what makes the check meaningful.
+  "include": ["src", "web/src", "scripts/**/*.ts"],
+  // securityHeaders.ts (and its test) run in Node at build time from vite.web.config.ts, so they
+  // belong to tsconfig.node.json; listing them here too makes tsc report TS6305. scripts/db-migrate.ts
+  // runs the Electron migration runner from a release job, so it lives there too.
+  "exclude": [
+    "web/src/app/securityHeaders.ts",
+    "web/src/app/securityHeaders.test.ts",
+    "web/src/app/thirdPartyLicenses.ts",
+    "web/src/app/thirdPartyLicenses.test.ts",
+    "scripts/db-migrate.ts"
+  ],
+  "references": [{ "path": "./tsconfig.node.json" }]
+}
+

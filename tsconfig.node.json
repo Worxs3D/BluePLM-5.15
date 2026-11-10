@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "skipLibCheck": true,
+    // Electron 39 bundles Node 22, so the main process runs modern JS.
+    // Without this, tsc defaults to ES5 and floods the output with downlevel-iteration noise.
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "strict": true
+  },
+  // api/src/native-extensions/safeExtract.ts is the one package extractor; the API
+  // (built on its own from api/) and the desktop both use it.
+  "include": ["vite.config.ts", "vite.perf.ts", "vite.web.config.ts", "web/src/app/securityHeaders.ts", "web/src/app/securityHeaders.test.ts", "web/src/app/thirdPartyLicenses.ts", "web/src/app/thirdPartyLicenses.test.ts", "electron/**/*.ts", "api/src/native-extensions/safeExtract.ts", "scripts/db-migrate.ts"]
+}
+

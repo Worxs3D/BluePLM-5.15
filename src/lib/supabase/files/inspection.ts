@@ -1,0 +1,382 @@
+/**
+ * Inspection Table Operations
+ *
+ * The inspection table is bluePLM-native data stored in Postgres (the PLM source of
+ * truth). Live rows live in `inspection_characteristics` keyed by file_id; immutable
+ * per-version snapshots live in `inspection_characteristic_versions` keyed by
+ * file_version_id (written by the checkin_file RPC).
+ *
+ * Editing is gated on the parent drawing being checked out by the current user. On
+ * check-in, checkin_file computes a server-side fingerprint of the live rows and
+ * increments the parent file version (and snapshots the rows) when it changes.
+ */
+import { getSupabaseClient } from '../client'
+
+import type {
+  InspectionCharacteristic as GeneratedInspectionCharacteristic,
+  InspectionCharacteristicInsert as GeneratedInspectionCharacteristicInsert,
+  InspectionCharacteristicVersion as GeneratedInspectionCharacteristicVersion,
+  InspectionMethod,
+} from '../../../types/database'
+
+/**
+ * Drawing source binding columns added in schema 103 (15-inspection.sql).
+ *
+ * TODO(schema 103): remove this intersection once the schema is applied and `npm run gen:types`
+ * has regenerated src/types/supabase.ts with these columns (never hand-edit that file).
+ */
+interface InspectionSourceColumns {
+  source_key: string | null
+  source_sheet: string | null
+  source_view: string | null
+  /** Schema 504. TODO(schema 504): drop from this intersection once gen:types has it. */
+  tolerance_source?: InspectionToleranceSource | null
+}
+
+/** Where a row's tolerance came from: the drawing itself, or the drawing's general tolerance block. */
+export type InspectionToleranceSource = 'drawing' | 'general'
+type InspectionCharacteristic = GeneratedInspectionCharacteristic & InspectionSourceColumns
+type InspectionCharacteristicVersion = GeneratedInspectionCharacteristicVersion & InspectionSourceColumns
+type InspectionCharacteristicInsert = GeneratedInspectionCharacteristicInsert & Partial<InspectionSourceColumns>
+
+/** Editable fields of an inspection characteristic (no audit/identity columns). */
+export interface InspectionRowValues {
+  sort_order: number
+  balloon_number: string | null
+  char_id: string | null
+  zone: string | null
+  char_type: string | null
+  sub_type: string | null
+  nominal_value: string | null
+  unit: string | null
+  plus_tolerance: string | null
+  minus_tolerance: string | null
+  upper_limit: string | null
+  lower_limit: string | null
+  classification: string | null
+  inspection_method: string | null
+  operation: string | null
+  aql: string | null
+  sample_size: number | null
+  supplier_inspection_rate: number | null
+  internal_inspection_rate: number | null
+  reference: string | null
+  comments: string | null
+  /** Stable key of the drawing annotation this row was extracted from (null for manual or older imported rows). */
+  source_key: string | null
+  /** Sheet the annotation sits on, as extracted. */
+  source_sheet: string | null
+  /** Drawing view the annotation belongs to, as extracted (null for sheet annotations). */
+  source_view: string | null
+  /**
+   * Where the tolerance came from (schema 504): 'drawing' when the annotation carries one,
+   * 'general' when filled from the title block's general tolerances, null otherwise. Set by
+   * extraction only.
+   */
+  tolerance_source: InspectionToleranceSource | null
+}
+
+/** A row as edited in the UI. `id` is present for existing rows, absent/local for new ones. */
+export interface InspectionRowInput extends InspectionRowValues {
+  id: string
+}
+
+/**
+ * Fetch the live inspection rows for a file, ordered by sort_order.
+ */
+export async function getInspectionRows(
+  fileId: string,
+): Promise<{
+  success: boolean
+  rows?: InspectionCharacteristic[]
+  error?: string
+}> {
+  const client = getSupabaseClient()
+
+  const { data, error } = await client
+    .from('inspection_characteristic')
+    .select('*')
+    .eq('file_id', fileId)
+    .order('sort_order', { ascending: true })
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  return { success: true, rows: (data ?? []) as InspectionCharacteristic[] }
+}
+
+/**
+ * Fetch the immutable snapshot rows for a specific file version, ordered by sort_order.
+ * Used when viewing the inspection table as it was at a historical version (read-only).
+ */
+export async function getInspectionRowsForVersion(
+  fileVersionId: string,
+): Promise<{
+  success: boolean
+  rows?: InspectionCharacteristicVersion[]
+  error?: string
+}> {
+  const client = getSupabaseClient()
+
+  const { data, error } = await client
+    .from('inspection_characteristic_version')
+    .select('*')
+    .eq('file_version_id', fileVersionId)
+    .order('sort_order', { ascending: true })
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  return { success: true, rows: (data ?? []) as InspectionCharacteristicVersion[] }
+}
+
+/**
+ * Highest numeric balloon number in a list of balloon_number values. Values that are not a
+ * plain non-negative integer (blank, "12A", "1.5", "-") are ignored. Returns 0 when none is numeric.
+ */
+export function maxNumericBalloonNumber(values: readonly (string | null | undefined)[]): number {
+  let max = 0
+  for (const value of values) {
+    const trimmed = value?.trim()
+    if (!trimmed || !/^\d+$/.test(trimmed)) continue
+    const n = Number(trimmed)
+    if (Number.isSafeInteger(n) && n > max) max = n
+  }
+  return max
+}
+
+const BALLOON_PAGE_SIZE = 1000
+
+/**
+ * The highest numeric balloon number this file has ever used: the max over its live rows and
+ * every snapshot of every one of its versions. New extracted characteristics are numbered above
+ * it, so a number that has been checked in is never reused. Non-numeric numbers are ignored.
+ *
+ * Snapshots have no file_id, so they are reached through file_versions (inner join). That is one
+ * query for the whole history (paged past PostgREST's row cap), not one per version.
+ */
+export async function getHighestUsedBalloonNumber(
+  fileId: string,
+): Promise<{ success: boolean; highest?: number; error?: string }> {
+  const client = getSupabaseClient()
+
+  const { data: live, error: liveError } = await client
+    .from('inspection_characteristic')
+    .select('balloon_number')
+    .eq('file_id', fileId)
+
+  if (liveError) {
+    return { success: false, error: liveError.message }
+  }
+
+  const values: (string | null)[] = (live ?? []).map((row) => row.balloon_number)
+
+  for (let offset = 0; ; offset += BALLOON_PAGE_SIZE) {
+    const { data: page, error } = await client
+      .from('inspection_characteristic_version')
+      .select('id, balloon_number, file_version!inner(file_id)')
+      .eq('file_version.file_id', fileId)
+      .order('id', { ascending: true })
+      .range(offset, offset + BALLOON_PAGE_SIZE - 1)
+
+    if (error) {
+      return { success: false, error: error.message }
+    }
+
+    const rows = page ?? []
+    for (const row of rows) values.push(row.balloon_number)
+    if (rows.length < BALLOON_PAGE_SIZE) break
+  }
+
+  return { success: true, highest: maxNumericBalloonNumber(values) }
+}
+
+/**
+ * Replace the live inspection rows for a file with the provided set.
+ *
+ * Gated on the file being checked out by `userId`. Rows present in `rows` are upserted
+ * (by id); existing rows not present are deleted. The parent file version is NOT bumped
+ * here — that happens at check-in via checkin_file, which fingerprints these rows.
+ */
+export async function saveInspectionRows(
+  fileId: string,
+  orgId: string,
+  userId: string,
+  rows: InspectionRowInput[],
+): Promise<{ success: boolean; error?: string }> {
+  const client = getSupabaseClient()
+
+  // Verify checkout ownership (defense-in-depth; UI also gates this)
+  const { data: file, error: fileError } = await client
+    .from('file')
+    .select('checked_out_by')
+    .eq('id', fileId)
+    .single()
+
+  if (fileError) {
+    return { success: false, error: fileError.message }
+  }
+  if (file.checked_out_by !== userId) {
+    return { success: false, error: 'You must check out the drawing before editing its inspection table' }
+  }
+
+  // Delete rows that the user removed
+  const keepIds = rows.map((r) => r.id)
+  let deleteQuery = client.from('inspection_characteristic').delete().eq('file_id', fileId)
+  if (keepIds.length > 0) {
+    deleteQuery = deleteQuery.not('id', 'in', `(${keepIds.join(',')})`)
+  }
+  const { error: deleteError } = await deleteQuery
+  if (deleteError) {
+    return { success: false, error: deleteError.message }
+  }
+
+  if (rows.length === 0) {
+    return { success: true }
+  }
+
+  // Upsert provided rows. Ids are kept, so a row keeps its identity across saves, and every
+  // editable field (including source_key / source_sheet / source_view) is written from `values`.
+  const now = new Date().toISOString()
+  const payload: InspectionCharacteristicInsert[] = rows.map(({ id, ...values }) => ({
+    id,
+    file_id: fileId,
+    org_id: orgId,
+    updated_at: now,
+    updated_by: userId,
+    ...values,
+  }))
+
+  let { error: upsertError } = await client
+    .from('inspection_characteristic')
+    .upsert(payload, { onConflict: 'id' })
+
+  // A database before schema 504 has no tolerance_source column: save without it.
+  if (upsertError && isMissingToleranceSourceColumn(upsertError)) {
+    const legacy = payload.map(({ tolerance_source: _dropped, ...rest }) => rest)
+    ;({ error: upsertError } = await client
+      .from('inspection_characteristic')
+      .upsert(legacy, { onConflict: 'id' }))
+  }
+
+  if (upsertError) {
+    return { success: false, error: upsertError.message }
+  }
+
+  return { success: true }
+}
+
+/** PostgREST's "column not in the schema cache" error, naming tolerance_source. */
+export function isMissingToleranceSourceColumn(error: { code?: string; message?: string }): boolean {
+  return (
+    (error.code === 'PGRST204' || error.code === '42703') &&
+    (error.message ?? '').includes('tolerance_source')
+  )
+}
+
+/** An org-defined inspection method (id needed for edit/remove). */
+export interface InspectionMethodOption {
+  id: string
+  name: string
+}
+
+/**
+ * Fetch the org-defined custom inspection methods (merged with app defaults in the UI).
+ * Returns an empty list (not an error) when the inspection module isn't installed yet.
+ */
+export async function getInspectionMethods(
+  orgId: string,
+): Promise<{ success: boolean; methods?: InspectionMethodOption[]; error?: string }> {
+  const client = getSupabaseClient()
+
+  const { data, error } = await client
+    .from('inspection_method')
+    .select('id, name')
+    .eq('org_id', orgId)
+    .order('name', { ascending: true })
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  const methods = (data ?? [])
+    .map((row) => row as Pick<InspectionMethod, 'id' | 'name'>)
+    .filter((row): row is InspectionMethodOption => !!row.name)
+    .map((row) => ({ id: row.id, name: row.name }))
+  return { success: true, methods }
+}
+
+/**
+ * Add a custom inspection method for the org. Idempotent on (org_id, name): a duplicate
+ * upserts and returns the existing/created row so the UI can keep the value regardless of
+ * who added it first.
+ */
+export async function addInspectionMethod(
+  orgId: string,
+  userId: string,
+  name: string,
+): Promise<{ success: boolean; method?: InspectionMethodOption; error?: string }> {
+  const trimmed = name.trim()
+  if (!trimmed) return { success: false, error: 'Method name is required' }
+
+  const client = getSupabaseClient()
+
+  const { data, error } = await client
+    .from('inspection_method')
+    .upsert({ org_id: orgId, name: trimmed, created_by: userId }, { onConflict: 'org_id,name' })
+    .select('id, name')
+    .single()
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  const row = data as Pick<InspectionMethod, 'id' | 'name'>
+  return { success: true, method: { id: row.id, name: row.name } }
+}
+
+/** Rename an org inspection method. */
+export async function updateInspectionMethod(
+  orgId: string,
+  id: string,
+  name: string,
+): Promise<{ success: boolean; error?: string }> {
+  const trimmed = name.trim()
+  if (!trimmed) return { success: false, error: 'Method name is required' }
+
+  const client = getSupabaseClient()
+
+  const { error } = await client
+    .from('inspection_method')
+    .update({ name: trimmed })
+    .eq('id', id)
+    .eq('org_id', orgId)
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  return { success: true }
+}
+
+/** Remove an org inspection method (existing rows that reference it keep their text value). */
+export async function deleteInspectionMethod(
+  orgId: string,
+  id: string,
+): Promise<{ success: boolean; error?: string }> {
+  const client = getSupabaseClient()
+
+  const { error } = await client
+    .from('inspection_method')
+    .delete()
+    .eq('id', id)
+    .eq('org_id', orgId)
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+
+  return { success: true }
+}

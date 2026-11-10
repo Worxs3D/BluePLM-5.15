@@ -1,0 +1,33 @@
+-- NC18: put back the exposure release 95 closed, in the exact way it existed.
+--
+-- Not by editing the function and not by removing the REVOKE from core.sql,
+-- because neither is how it happened. Supabase's bootstrap runs
+--
+--   ALTER DEFAULT PRIVILEGES IN SCHEMA public
+--     GRANT ALL ON FUNCTIONS TO postgres, anon, authenticated, service_role;
+--
+-- so the org seeders were born with an explicit `authenticated=X/postgres` in
+-- their ACL, and a `REVOKE ALL ... FROM PUBLIC` beside them removed a different
+-- entry. One GRANT reproduces the state exactly: the function is unchanged,
+-- core.sql is unchanged, and the only difference is the one ACL entry that
+-- made it callable over PostgREST.
+--
+-- The target is job_title_create_defaults(p_org_id, p_created_by), a core
+-- SECURITY DEFINER seeder with the same shape as the function this control was
+-- written for (seed_customer_categories, which left core with the Customers
+-- extension in 4.8.0): it takes p_org_id, so check_org_gates() probes it, and
+-- its insert fails on the foreign key for a synthesized organization, so the
+-- verdict is 'unverifiable'. It is also on schema_get_withdrawn_execute_manifest(), so
+-- check_withdrawn_execute() reports it too; the control's tokens require the
+-- org-gate verdict, which is what this control tests.
+--
+-- What must happen next is that verification refuses. Before release 95 it
+-- did not, because check_org_gates() carried a list of function names it
+-- would not probe - so the check that exists to catch this shape had been told
+-- not to look.
+--
+-- anon is deliberately not granted. anon_enforce_execute_posture() would take
+-- it straight back and the control would be testing that sweep instead of this
+-- check; authenticated is the role that was actually exposed, and no sweep
+-- touches it.
+GRANT EXECUTE ON FUNCTION job_title_create_defaults(UUID, UUID) TO authenticated;

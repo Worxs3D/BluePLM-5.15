@@ -1,0 +1,1816 @@
+import { useState, useEffect, useRef } from 'react'
+import {
+  FolderPlus,
+  Loader2,
+  HardDrive,
+  WifiOff,
+  LogIn,
+  Check,
+  Database,
+  Link,
+  Mail,
+  Phone,
+  Eye,
+  EyeOff,
+  RotateCw,
+  X,
+  AlertTriangle,
+  LogOut,
+  Trash2,
+} from 'lucide-react'
+
+import { usePDMStore, ConnectedVault, discardPersistedStore } from '@/stores/pdmStore'
+import { useShallow } from 'zustand/react/shallow'
+import { supabase, getAccessibleVaults } from '@/lib/supabase'
+import { getBackend, resolveBackend } from '@/lib/backend'
+import type { AuthProviders } from '@/types/backend'
+import { clearConfig, loadConfig } from '@/lib/supabaseConfig'
+import { getInitials, getEffectiveAvatarUrl } from '@/lib/utils'
+import { formatFileSize } from '@/lib/utils'
+import { logClick, logAuth } from '@/lib/userActionLogger'
+import { LogViewer } from '@/features/dev-tools/logs'
+import { LanguageSelector } from '@/components/shared/LanguageSelector'
+import { VaultSetupDialog, type VaultSyncStats } from '@/components/shared/Dialogs'
+import { calculateVaultSyncStats } from '@/lib/vaultHealthCheck'
+import { useTranslation } from '@/lib/i18n'
+import { DownloadDesktopButton } from './DownloadDesktopButton'
+import { log } from '@/lib/logger'
+
+import {
+  createWelcomeCredentialAuthHandlers,
+  signInMethods,
+  type SignInMethod,
+} from './welcomeCredentialAuth'
+import { WorkOfflineButton } from './WorkOfflineButton'
+import { hasDesktop } from '@/lib/platform'
+import { readAuthRedirectError, signupErrorText } from '@/lib/auth/signupRefusal'
+import { connectWebVault } from '@/lib/webVault'
+
+// Build vault path based on platform
+function buildVaultPath(platform: string, vaultSlug: string): string {
+  if (platform === 'darwin') {
+    // macOS: ~/Documents/BluePLM/vault-name
+    return `~/Documents/BluePLM/${vaultSlug}`
+  } else if (platform === 'linux') {
+    return `~/BluePLM/${vaultSlug}`
+  } else {
+    // Windows: C:\BluePLM\vault-name
+    return `C:\\BluePLM\\${vaultSlug}`
+  }
+}
+
+interface VaultStats {
+  fileCount: number
+  totalSize: number
+}
+
+interface Vault {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  is_default: boolean
+  stats?: VaultStats
+}
+
+interface WelcomeScreenProps {
+  onOpenRecentVault: (path: string) => void
+  onChangeOrg?: () => void
+}
+
+// Alias for consistency with local usage
+const formatSize = formatFileSize
+
+export function WelcomeScreen({ onOpenRecentVault, onChangeOrg }: WelcomeScreenProps) {
+  const {
+    recentVaults,
+    user,
+    organization,
+    setStatusMessage,
+    isOfflineMode,
+    setOfflineMode,
+    connectedVaults,
+    activeVaultId,
+    addConnectedVault,
+    removeConnectedVault,
+    setConnectedVaults,
+    setVaultPath,
+    setVaultConnected,
+    addToast,
+    vaultsRefreshKey,
+    isConnecting: isAuthConnecting, // Global auth connecting state
+    getEffectiveRole,
+    permissionsLastUpdated, // Triggers vault reload when permissions change via realtime
+    setAutoDownloadCloudFiles,
+    setAutoDownloadUpdates,
+    autoDownloadSizeLimit,
+    setAutoDownloadSizeLimit,
+    updateConnectedVault,
+  } = usePDMStore(
+    useShallow((s) => ({
+      recentVaults: s.recentVaults,
+      user: s.user,
+      organization: s.organization,
+      setStatusMessage: s.setStatusMessage,
+      isOfflineMode: s.isOfflineMode,
+      setOfflineMode: s.setOfflineMode,
+      connectedVaults: s.connectedVaults,
+      activeVaultId: s.activeVaultId,
+      addConnectedVault: s.addConnectedVault,
+      removeConnectedVault: s.removeConnectedVault,
+      setConnectedVaults: s.setConnectedVaults,
+      setVaultPath: s.setVaultPath,
+      setVaultConnected: s.setVaultConnected,
+      addToast: s.addToast,
+      vaultsRefreshKey: s.vaultsRefreshKey,
+      isConnecting: s.isConnecting,
+      getEffectiveRole: s.getEffectiveRole,
+      permissionsLastUpdated: s.permissionsLastUpdated,
+      setAutoDownloadCloudFiles: s.setAutoDownloadCloudFiles,
+      setAutoDownloadUpdates: s.setAutoDownloadUpdates,
+      autoDownloadSizeLimit: s.autoDownloadSizeLimit,
+      setAutoDownloadSizeLimit: s.setAutoDownloadSizeLimit,
+      updateConnectedVault: s.updateConnectedVault,
+    })),
+  )
+  const { t } = useTranslation()
+  const isAdmin = getEffectiveRole() === 'admin'
+
+  const [isConnectingVault, setIsConnectingVault] = useState(false) // Local vault connection state
+  const [isSigningIn, setIsSigningIn] = useState(false)
+  const [showLogsModal, setShowLogsModal] = useState(false)
+  const signInTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const signInAbortControllerRef = useRef<AbortController | null>(null)
+
+  // Auth state for the one sign-in page (members and supplier contacts alike)
+  const [authMethod, setAuthMethod] = useState<SignInMethod>('google')
+  const [authEmail, setAuthEmail] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authPasswordConfirm, setAuthPasswordConfirm] = useState('')
+  const [authPhone, setAuthPhone] = useState('')
+  const [phoneOtp, setPhoneOtp] = useState('')
+  const [isOtpSent, setIsOtpSent] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showPasswordConfirm, setShowPasswordConfirm] = useState(false)
+  const [isNewAccount, setIsNewAccount] = useState(false)
+  const [authName, setAuthName] = useState('')
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [orgVaults, setOrgVaults] = useState<Vault[]>([])
+  const [isLoadingVaults, setIsLoadingVaults] = useState(false)
+  const [connectingVaultId, setConnectingVaultId] = useState<string | null>(null)
+  const [platform, setPlatform] = useState<string>('win32')
+
+  // Auth providers settings (fetched from org settings for sign-in screen)
+  const [orgAuthProviders, setOrgAuthProviders] = useState<AuthProviders | null>(null)
+
+  // Vault setup dialog state
+  const [setupVault, setSetupVault] = useState<Vault | null>(null)
+  const [setupVaultPath, setSetupVaultPath] = useState<string | null>(null)
+  const [setupVaultSyncStats, setSetupVaultSyncStats] = useState<VaultSyncStats | null>(null)
+
+  // BluePLM Web: a Google sign-in refused by Supabase Auth (the sign-up hook, schema 502) comes back
+  // to this page with the reason in the URL. Show it, then drop it from the address bar.
+  useEffect(() => {
+    if (hasDesktop()) return
+    const redirectError = readAuthRedirectError(window.location)
+    if (!redirectError) return
+    setAuthError(signupErrorText(redirectError))
+    window.history.replaceState(null, '', window.location.pathname)
+  }, [])
+
+  // Get platform on mount
+  useEffect(() => {
+    if (window.electronAPI) {
+      window.electronAPI.getPlatform().then(setPlatform)
+    }
+  }, [])
+
+  // Fetch org auth providers on mount and when user signs out (for pre-login sign-in method visibility)
+  // We refetch when user becomes null to ensure we have fresh settings after sign-out
+  useEffect(() => {
+    // Only fetch when showing sign-in screen (user is null and not in offline mode)
+    if (user || isOfflineMode) return
+
+    const fetchAuthProviders = async () => {
+      const config = loadConfig()
+      // Always fetch auth providers - the function handles missing orgSlug by
+      // falling back to querying the first/only organization in the database
+      log.info('[WelcomeScreen]', 'Fetching auth providers for org', {
+        orgSlug: config?.orgSlug || '(fallback)',
+      })
+      const providers = await getBackend().identity.getOrgAuthProviders(config?.orgSlug)
+      if (providers) {
+        log.info('[WelcomeScreen]', 'Auth providers loaded', { providers })
+        setOrgAuthProviders(providers)
+      } else {
+        log.warn('[WelcomeScreen]', 'Failed to load auth providers, all methods will be shown')
+      }
+    }
+    fetchAuthProviders()
+  }, [user, isOfflineMode])
+
+  // Methods allowed for either audience; the org decides member vs supplier after sign-in
+  const {
+    google: googleAllowed,
+    email: emailAllowed,
+    phone: phoneAllowed,
+  } = signInMethods(orgAuthProviders, hasDesktop())
+
+  // If the current method is not allowed (e.g. Google disabled), switch to one that is
+  useEffect(() => {
+    const allowed: Record<SignInMethod, boolean> = {
+      google: googleAllowed,
+      email: emailAllowed,
+      phone: phoneAllowed,
+    }
+    if (allowed[authMethod]) return
+    const next = (['google', 'email', 'phone'] as const).find((method) => allowed[method])
+    if (next) setAuthMethod(next)
+  }, [googleAllowed, emailAllowed, phoneAllowed, authMethod])
+
+  // Log user/org state changes for debugging
+  useEffect(() => {
+    log.info('[WelcomeScreen]', 'User state changed', {
+      hasUser: !!user,
+      email: user?.email,
+      hasOrg: !!organization,
+      orgName: organization?.name,
+      isConnecting: isAuthConnecting,
+    })
+  }, [user, organization, isAuthConnecting])
+
+  // Track if we've seen a user sign in this session (to distinguish "signed out" from "not loaded yet")
+  const [hasSeenUser, setHasSeenUser] = useState(false)
+
+  useEffect(() => {
+    if (user) {
+      setHasSeenUser(true)
+    }
+  }, [user])
+
+  // Clear connected vaults when user explicitly signs out (not just on initial load)
+  // Only runs after we've seen a user sign in, then they sign out
+  useEffect(() => {
+    if (hasSeenUser && !user && !isOfflineMode && connectedVaults.length > 0) {
+      log.info('[WelcomeScreen]', 'Clearing connected vaults - user signed out', {
+        count: connectedVaults.length,
+      })
+      setConnectedVaults([])
+    }
+  }, [user, isOfflineMode, hasSeenUser])
+
+  // Auto-connect on mount if we have connected vaults
+  // Use the persisted activeVaultId if available, otherwise fall back to first vault
+  // This prevents race conditions where the wrong vault's files show up
+  // IMPORTANT: Compute activeVault inside effect to avoid stale closures
+  useEffect(() => {
+    // Get fresh state inside the effect to avoid stale closure issues
+    const currentVaults = usePDMStore.getState().connectedVaults
+    const currentActiveId = usePDMStore.getState().activeVaultId
+    const vault = currentVaults.find((v) => v.id === currentActiveId) || currentVaults[0]
+
+    if (currentVaults.length > 0 && (user || isOfflineMode) && vault) {
+      log.info('[WelcomeScreen]', 'Auto-connecting to vault', {
+        vaultName: vault.name,
+        vaultId: vault.id,
+        wasActiveVaultId: currentActiveId,
+      })
+      // Auto-connect to the active vault (or first vault if no active vault)
+      onOpenRecentVault(vault.localPath)
+    }
+  }, [user, isOfflineMode, connectedVaults.length, activeVaultId, onOpenRecentVault])
+
+  // Load organization vaults with stats
+  useEffect(() => {
+    const loadOrgVaults = async () => {
+      if (!organization?.id || !user?.id) {
+        log.debug('[WelcomeScreen]', 'No organization ID or user ID, skipping vault load')
+        return
+      }
+
+      log.info('[WelcomeScreen]', 'Loading accessible vaults for user', {
+        orgId: organization.id,
+        orgName: organization.name,
+        userId: user.id,
+        role: user.role,
+      })
+      setIsLoadingVaults(true)
+      try {
+        // Load vaults filtered by user's access permissions
+        const { vaults: vaultsData, error: vaultsError } = await getAccessibleVaults(
+          user.id,
+          organization.id,
+          getEffectiveRole(),
+        )
+
+        log.info('[WelcomeScreen]', 'Accessible vaults query result', {
+          count: vaultsData?.length || 0,
+          error: vaultsError,
+        })
+
+        if (vaultsError || !vaultsData) {
+          log.error('[WelcomeScreen]', 'Error loading accessible vaults', { error: vaultsError })
+          return
+        }
+
+        // Load stats for each vault (with pagination to handle >1000 files)
+        const vaultsWithStats = await Promise.all(
+          (vaultsData as any[]).map(async (vault: any) => {
+            // TODO: type this
+            // Fetch file count and total size using pagination (Supabase default limit is 1000)
+            const PAGE_SIZE = 1000
+            const allFileSizes: number[] = []
+            let offset = 0
+            let hasMore = true
+
+            while (hasMore) {
+              const { data: statsData } = await supabase
+                .from('file')
+                .select('file_size')
+                .eq('vault_id', vault.id)
+                .is('deleted_at', null) // Exclude soft-deleted files
+                .range(offset, offset + PAGE_SIZE - 1)
+
+              if (statsData && statsData.length > 0) {
+                allFileSizes.push(...statsData.map((f: any) => f.file_size || 0))
+                offset += statsData.length
+                hasMore = statsData.length === PAGE_SIZE
+              } else {
+                hasMore = false
+              }
+            }
+
+            const stats: VaultStats = {
+              fileCount: allFileSizes.length,
+              totalSize: allFileSizes.reduce((acc, size) => acc + size, 0),
+            }
+
+            return { ...vault, stats } as Vault
+          }),
+        )
+
+        setOrgVaults(vaultsWithStats)
+
+        // Clean up stale connected vaults that no longer exist on server
+        const serverVaultIds = new Set(vaultsData.map((v: any) => v.id))
+        const staleVaults = connectedVaults.filter((cv) => !serverVaultIds.has(cv.id))
+        const staleVaultIds = new Set(staleVaults.map((v) => v.id))
+        const staleVaultPaths = new Set(
+          staleVaults.map((v) => v.localPath.toLowerCase().replace(/\\/g, '/')),
+        )
+
+        if (staleVaults.length > 0) {
+          log.info('[WelcomeScreen]', 'Removing stale connected vaults (not on server)', {
+            count: staleVaults.length,
+            ids: staleVaults.map((v) => v.id),
+          })
+          staleVaults.forEach((v) => removeConnectedVault(v.id))
+        }
+
+        // Also clean up connected vaults where local folder no longer exists
+        if (window.electronAPI) {
+          const validVaults = connectedVaults.filter((cv) => serverVaultIds.has(cv.id))
+          for (const cv of validVaults) {
+            try {
+              const exists = await window.electronAPI.fileExists(cv.localPath)
+              if (!exists) {
+                log.info('[WelcomeScreen]', 'Removing connected vault (local folder missing)', {
+                  vaultName: cv.name,
+                  path: cv.localPath,
+                })
+                removeConnectedVault(cv.id)
+              }
+            } catch {
+              // If we can't check, leave it alone
+            }
+          }
+        }
+
+        // Detect orphaned vault folders: folders that exist on disk but aren't in connectedVaults
+        // This handles the case where user reinstalls the app and already has vault folders
+        // NOTE: We exclude stale vault paths since those are being removed (state update is async)
+        if (window.electronAPI) {
+          log.info('[WelcomeScreen]', 'Checking for orphaned vault folders...', {
+            serverVaultCount: vaultsData.length,
+            connectedVaultCount: connectedVaults.length,
+          })
+
+          const connectedPaths = new Set(
+            connectedVaults
+              .filter((cv) => !staleVaultIds.has(cv.id)) // Exclude stale vaults being removed
+              .map((cv) => cv.localPath.toLowerCase().replace(/\\/g, '/')),
+          )
+
+          for (const serverVault of vaultsData as any[]) {
+            // TODO: type this
+            // Check if this server vault is already connected (with correct ID)
+            const isConnected = connectedVaults.some((cv) => cv.id === serverVault.id)
+            if (isConnected) {
+              log.debug('[WelcomeScreen]', 'Vault already connected, skipping', {
+                vaultName: serverVault.name,
+              })
+              continue
+            }
+
+            // Check if the expected folder path already exists on disk
+            const expectedPath = buildVaultPath(platform, serverVault.slug)
+            log.debug('[WelcomeScreen]', 'Checking for orphaned vault folder', {
+              vaultName: serverVault.name,
+              slug: serverVault.slug,
+              expectedPath,
+            })
+
+            try {
+              // Use fileExists to check without side effects, then createWorkingDir to get resolved path
+              const exists = await window.electronAPI.fileExists(expectedPath)
+              log.debug('[WelcomeScreen]', 'Folder exists check', { expectedPath, exists })
+
+              if (exists) {
+                // Get the resolved path (handles ~ expansion on macOS/Linux)
+                const result = await window.electronAPI.createWorkingDir(expectedPath)
+                if (result.success && result.path) {
+                  const normalizedPath = result.path.toLowerCase().replace(/\\/g, '/')
+
+                  // Check if this path isn't already connected under a different valid vault ID
+                  if (!connectedPaths.has(normalizedPath)) {
+                    const wasStale = staleVaultPaths.has(normalizedPath)
+                    log.info(
+                      '[WelcomeScreen]',
+                      wasStale
+                        ? 'Reconnecting vault after upgrade'
+                        : 'Found orphaned vault folder, auto-reconnecting',
+                      {
+                        vaultName: serverVault.name,
+                        vaultId: serverVault.id,
+                        path: result.path,
+                        wasStaleConnection: wasStale,
+                      },
+                    )
+
+                    // Auto-reconnect the vault with correct server ID
+                    const connectedVault: ConnectedVault = {
+                      id: serverVault.id,
+                      name: serverVault.name,
+                      localPath: result.path,
+                      isExpanded: true,
+                    }
+                    addConnectedVault(connectedVault)
+                    addToast(
+                      'success',
+                      wasStale
+                        ? `Reconnected vault "${serverVault.name}" after upgrade`
+                        : `Found existing vault folder "${serverVault.name}" - reconnected!`,
+                    )
+                  }
+                }
+              }
+            } catch (error) {
+              log.debug('[WelcomeScreen]', 'Error checking vault folder', {
+                expectedPath,
+                error: String(error),
+              })
+            }
+          }
+
+          // Also scan the BluePLM base folder for any unrecognized vault folders
+          // This catches cases where the folder name doesn't match any server vault slug
+          const basePath =
+            platform === 'darwin'
+              ? '~/Documents/BluePLM'
+              : platform === 'linux'
+                ? '~/BluePLM'
+                : 'C:\\BluePLM'
+          try {
+            const baseExists = await window.electronAPI.fileExists(basePath)
+            if (baseExists) {
+              const result = await window.electronAPI.listDirFiles(basePath)
+              if (result.success && result.files) {
+                // Get folder names (directories only)
+                const diskFolders = result.files
+                  .filter((f: any) => f.isDirectory)
+                  .map((f: any) => f.name.toLowerCase())
+
+                // Get connected vault folder names
+                const connectedFolderNames = connectedVaults.map((cv) => {
+                  const parts = cv.localPath.replace(/\\/g, '/').split('/')
+                  return parts[parts.length - 1].toLowerCase()
+                })
+
+                // Get server vault slugs
+                const serverSlugs = (vaultsData as any[]).map((v) => v.slug.toLowerCase()) // TODO: type this
+
+                // Find folders that aren't connected and don't match any server slug
+                const unmatchedFolders = diskFolders.filter(
+                  (folder: string) =>
+                    !connectedFolderNames.includes(folder) && !serverSlugs.includes(folder),
+                )
+
+                if (unmatchedFolders.length > 0) {
+                  log.warn('[WelcomeScreen]', 'Found unmatched vault folders on disk', {
+                    unmatchedFolders,
+                    serverSlugs,
+                    connectedFolderNames,
+                  })
+                  // Don't auto-connect these, but log them for debugging
+                }
+              }
+            }
+          } catch (error) {
+            log.debug('[WelcomeScreen]', 'Error scanning BluePLM folder', { error: String(error) })
+          }
+        }
+      } catch (error) {
+        log.error('[WelcomeScreen]', 'Error loading vaults', { error: error })
+      } finally {
+        setIsLoadingVaults(false)
+      }
+    }
+
+    loadOrgVaults()
+  }, [organization?.id, user?.id, vaultsRefreshKey, platform, permissionsLastUpdated]) // Refresh when vaultsRefreshKey changes, user changes, or permissions update via realtime
+
+  const cancelSignIn = () => {
+    log.info('[WelcomeScreen]', 'Sign in canceled by user')
+    if (signInTimeoutRef.current) {
+      clearTimeout(signInTimeoutRef.current)
+      signInTimeoutRef.current = null
+    }
+    if (signInAbortControllerRef.current) {
+      signInAbortControllerRef.current.abort()
+      signInAbortControllerRef.current = null
+    }
+    setIsSigningIn(false)
+    setAuthError('Sign in was canceled')
+  }
+
+  const handleSignIn = async () => {
+    logAuth('Sign in with Google clicked')
+    log.info('[WelcomeScreen]', 'Sign in button clicked')
+
+    const resolution = resolveBackend()
+    if (resolution.status !== 'ready') {
+      log.warn('[WelcomeScreen]', 'Supabase not configured')
+      setStatusMessage('Supabase not configured')
+      return
+    }
+
+    // Clear any previous errors
+    setAuthError(null)
+    setIsSigningIn(true)
+    log.info('[WelcomeScreen]', 'Starting Google sign-in flow')
+
+    // Create abort controller for cancellation
+    signInAbortControllerRef.current = new AbortController()
+
+    // Set timeout to prevent infinite hanging (30 seconds)
+    signInTimeoutRef.current = setTimeout(() => {
+      log.warn('[WelcomeScreen]', 'Sign in timeout after 30 seconds')
+      if (signInAbortControllerRef.current) {
+        signInAbortControllerRef.current.abort()
+      }
+      setIsSigningIn(false)
+      setAuthError('Sign in timed out. Please check your internet connection and try again.')
+      signInTimeoutRef.current = null
+    }, 30000)
+
+    try {
+      const { data, error } = await resolution.backend.auth.signInWithGoogle()
+
+      // Clear timeout if sign-in completes
+      if (signInTimeoutRef.current) {
+        clearTimeout(signInTimeoutRef.current)
+        signInTimeoutRef.current = null
+      }
+
+      log.info('[WelcomeScreen]', 'signInWithGoogle returned', {
+        hasData: !!data,
+        hasError: !!error,
+        errorMessage: error?.message,
+      })
+
+      if (error) {
+        log.error('[WelcomeScreen]', 'Sign in failed', { error: error.message })
+        const errorMsg = signupErrorText(error.message || 'Sign in failed')
+        setAuthError(errorMsg)
+        setStatusMessage(`Sign in failed: ${errorMsg}`)
+      } else {
+        log.info('[WelcomeScreen]', 'Sign in completed successfully')
+      }
+    } catch (error) {
+      // Clear timeout on error
+      if (signInTimeoutRef.current) {
+        clearTimeout(signInTimeoutRef.current)
+        signInTimeoutRef.current = null
+      }
+
+      log.error('[WelcomeScreen]', 'Sign in exception', { error: String(error) })
+      const errorMsg = error instanceof Error ? error.message : 'Sign in failed'
+      setAuthError(errorMsg)
+      setStatusMessage('Sign in failed')
+    } finally {
+      log.info('[WelcomeScreen]', 'Sign in flow finished, resetting state')
+      setIsSigningIn(false)
+      signInAbortControllerRef.current = null
+    }
+  }
+
+  const { handleEmailAuth, handleSendPhoneOTP, handleVerifyPhoneOTP } =
+    createWelcomeCredentialAuthHandlers({
+      authEmail,
+      authPassword,
+      authPasswordConfirm,
+      authName,
+      authPhone,
+      phoneOtp,
+      isNewAccount,
+      t,
+      setAuthError,
+      setIsSigningIn,
+      setIsNewAccount,
+      setIsOtpSent,
+    })
+
+  // Reset auth state
+  const resetAuth = () => {
+    setAuthMethod('google')
+    setAuthEmail('')
+    setAuthPassword('')
+    setAuthPasswordConfirm('')
+    setAuthPhone('')
+    setPhoneOtp('')
+    setIsOtpSent(false)
+    setIsNewAccount(false)
+    setAuthName('')
+    setAuthError(null)
+  }
+
+  // Clear all saved data and start fresh (goes back to setup screen)
+  const handleStartFresh = async () => {
+    log.info('[WelcomeScreen]', 'Clearing all saved data for fresh start')
+
+    // Clear ALL vault-related state FIRST before sign out (sign out triggers re-render)
+    setConnectedVaults([])
+    setVaultPath(null)
+    setVaultConnected(false)
+    resetAuth()
+
+    // Sign out if there's any session
+    try {
+      await getBackend().auth.signOut()
+    } catch (error) {
+      log.warn('[WelcomeScreen]', 'Error signing out during fresh start', { error: String(error) })
+    }
+
+    // Clear the Supabase config to go back to setup screen
+    clearConfig()
+
+    // Also clear the zustand persisted state directly to ensure clean slate
+    try {
+      discardPersistedStore()
+      log.info('[WelcomeScreen]', 'Cleared zustand persisted storage')
+    } catch (error) {
+      log.warn('[WelcomeScreen]', 'Error clearing zustand storage', { error: String(error) })
+    }
+
+    // Small delay to ensure localStorage writes complete, then reload
+    setTimeout(() => {
+      window.location.reload()
+    }, 100)
+  }
+
+  const handleOfflineMode = () => {
+    setOfflineMode(true)
+  }
+
+  const handleConnectVault = async (vault: Vault) => {
+    logClick('Connect vault button', { vaultName: vault.name, vaultId: vault.id })
+    log.info('[WelcomeScreen]', 'Connect vault clicked', {
+      vaultName: vault.name,
+      vaultId: vault.id,
+    })
+
+    if (!window.electronAPI) {
+      connectWebVault(vault) // BluePLM Web: no folder, the vault opens from the server
+      return
+    }
+
+    setConnectingVaultId(vault.id)
+
+    try {
+      // Build expected vault folder path based on platform
+      const vaultPath = buildVaultPath(platform, vault.slug)
+      log.info('[WelcomeScreen]', 'Checking vault path', { vaultPath, platform })
+
+      // Check if this vault ID is already connected (by ID)
+      const existingById = connectedVaults.find((v) => v.id === vault.id)
+      if (existingById) {
+        // If vault was already set up before, just open it
+        // If hasCompletedSetup is undefined, treat as already set up (migration case)
+        if (existingById.hasCompletedSetup !== false) {
+          log.info('[WelcomeScreen]', 'Vault already connected by ID, opening', {
+            vaultName: vault.name,
+            path: existingById.localPath,
+          })
+          onOpenRecentVault(existingById.localPath)
+          return
+        }
+        // Vault exists but setup wasn't completed - show setup dialog with sync stats
+        log.info('[WelcomeScreen]', 'Vault connected but setup incomplete, showing dialog', {
+          vaultName: vault.name,
+        })
+        setSetupVault(vault)
+        setSetupVaultPath(existingById.localPath)
+
+        // Calculate sync stats in background (show loading initially)
+        setSetupVaultSyncStats({
+          serverFileCount: 0,
+          serverTotalSize: 0,
+          localFileCount: 0,
+          syncedCount: 0,
+          cloudOnlyCount: 0,
+          localOnlyCount: 0,
+          outdatedCount: 0,
+          isLoading: true,
+        })
+
+        // Set working directory and calculate stats
+        const orgId = organization?.id
+        if (orgId) {
+          window.electronAPI
+            .setWorkingDir(existingById.localPath)
+            .then(async () => {
+              const stats = await calculateVaultSyncStats(existingById.localPath, vault.id, orgId)
+              setSetupVaultSyncStats(stats)
+            })
+            .catch((error) => {
+              log.warn('[WelcomeScreen]', 'Failed to calculate sync stats', {
+                error: String(error),
+              })
+              setSetupVaultSyncStats(null) // Fall back to basic stats
+            })
+        }
+        return
+      }
+
+      // Check if a vault is already connected with the same local path
+      // (handles case where vault ID changed but folder is the same)
+      const result = await window.electronAPI.createWorkingDir(vaultPath)
+      if (result.success && result.path) {
+        const normalizedNewPath = result.path.toLowerCase().replace(/\\/g, '/')
+        const existingByPath = connectedVaults.find(
+          (v) => v.localPath.toLowerCase().replace(/\\/g, '/') === normalizedNewPath,
+        )
+
+        if (existingByPath) {
+          log.info('[WelcomeScreen]', 'Vault already connected by path, updating ID and opening', {
+            vaultName: vault.name,
+            oldId: existingByPath.id,
+            newId: vault.id,
+          })
+          // Update the existing vault entry with the correct ID from server
+          removeConnectedVault(existingByPath.id)
+          const updatedVault: ConnectedVault = {
+            id: vault.id,
+            name: vault.name,
+            localPath: result.path,
+            isExpanded: true,
+            hasCompletedSetup: existingByPath.hasCompletedSetup,
+          }
+          addConnectedVault(updatedVault)
+          onOpenRecentVault(result.path)
+          addToast('success', `Reconnected to "${vault.name}"`)
+          return
+        }
+
+        // No existing connection - show setup dialog for first-time connection
+        log.info('[WelcomeScreen]', 'New vault connection, showing setup dialog', {
+          vaultName: vault.name,
+        })
+        setSetupVault(vault)
+        setSetupVaultPath(result.path)
+
+        // Calculate sync stats in background (show loading initially)
+        setSetupVaultSyncStats({
+          serverFileCount: 0,
+          serverTotalSize: 0,
+          localFileCount: 0,
+          syncedCount: 0,
+          cloudOnlyCount: 0,
+          localOnlyCount: 0,
+          outdatedCount: 0,
+          isLoading: true,
+        })
+
+        // Set working directory and calculate stats
+        const orgId = organization?.id
+        const vaultPath = result.path
+        if (orgId && vaultPath) {
+          window.electronAPI
+            .setWorkingDir(vaultPath)
+            .then(async () => {
+              const stats = await calculateVaultSyncStats(vaultPath, vault.id, orgId)
+              setSetupVaultSyncStats(stats)
+            })
+            .catch((error) => {
+              log.warn('[WelcomeScreen]', 'Failed to calculate sync stats', {
+                error: String(error),
+              })
+              setSetupVaultSyncStats(null) // Fall back to basic stats
+            })
+        }
+      } else {
+        log.error('[WelcomeScreen]', 'Failed to create vault folder', { error: result.error })
+        addToast('error', result.error || 'Failed to create vault folder')
+      }
+    } catch (error) {
+      log.error('[WelcomeScreen]', 'Exception connecting to vault', { error: String(error) })
+      addToast('error', 'Failed to connect to vault')
+    } finally {
+      setConnectingVaultId(null)
+    }
+  }
+
+  // Handle vault setup completion
+  const handleVaultSetupComplete = (preferences: {
+    autoDownloadCloudFiles: boolean
+    autoDownloadUpdates: boolean
+    autoDownloadSizeLimit: number
+  }) => {
+    if (!setupVault || !setupVaultPath) return
+
+    log.info('[WelcomeScreen]', 'Vault setup complete', {
+      vaultName: setupVault.name,
+      preferences,
+    })
+
+    // Apply auto-download preferences
+    setAutoDownloadCloudFiles(preferences.autoDownloadCloudFiles)
+    setAutoDownloadUpdates(preferences.autoDownloadUpdates)
+    setAutoDownloadSizeLimit(preferences.autoDownloadSizeLimit)
+
+    // Check if vault already exists (incomplete setup case)
+    const existingVault = connectedVaults.find((v) => v.id === setupVault.id)
+    if (existingVault) {
+      // Update existing vault with hasCompletedSetup flag
+      updateConnectedVault(setupVault.id, { hasCompletedSetup: true })
+    } else {
+      // Add new vault with hasCompletedSetup flag
+      const connectedVault: ConnectedVault = {
+        id: setupVault.id,
+        name: setupVault.name,
+        localPath: setupVaultPath,
+        isExpanded: true,
+        hasCompletedSetup: true,
+      }
+      addConnectedVault(connectedVault)
+    }
+
+    // Open the vault
+    onOpenRecentVault(setupVaultPath)
+    addToast('success', `Connected to "${setupVault.name}"`)
+
+    // Clear setup state
+    setSetupVault(null)
+    setSetupVaultSyncStats(null)
+    setSetupVaultPath(null)
+  }
+
+  // Handle vault setup cancel
+  const handleVaultSetupCancel = () => {
+    log.info('[WelcomeScreen]', 'Vault setup cancelled', { vaultName: setupVault?.name })
+    setSetupVault(null)
+    setSetupVaultPath(null)
+    setSetupVaultSyncStats(null)
+  }
+
+  const handleConnectLegacy = async () => {
+    logClick('Connect legacy vault button')
+    if (!window.electronAPI) return
+
+    setIsConnectingVault(true)
+    try {
+      // Determine vault path
+      let vaultPath: string
+
+      if (recentVaults.length > 0) {
+        vaultPath = recentVaults[0]
+      } else if (organization) {
+        vaultPath = buildVaultPath(platform, organization.slug)
+      } else {
+        vaultPath = buildVaultPath(platform, 'local-vault')
+      }
+
+      const result = await window.electronAPI.createWorkingDir(vaultPath)
+      if (result.success && result.path) {
+        setStatusMessage(`Connected to vault: ${result.path}`)
+        onOpenRecentVault(result.path)
+      } else {
+        setStatusMessage(result.error || 'Failed to connect to vault')
+      }
+    } catch (error) {
+      log.error('[WelcomeScreen]', 'Error connecting to vault', { error: error })
+      setStatusMessage('Failed to connect to vault')
+    } finally {
+      setIsConnectingVault(false)
+    }
+  }
+
+  const isVaultConnected = (vaultId: string) => {
+    return connectedVaults.some((v) => v.id === vaultId)
+  }
+
+  // ============================================
+  // CONNECTING SCREEN (shown after sign-in while loading organization)
+  // ============================================
+  if (isAuthConnecting) {
+    const handleCancelConnecting = async () => {
+      log.info('[WelcomeScreen]', 'User cancelled connecting - signing out')
+      await getBackend().auth.signOut()
+    }
+
+    return (
+      <div className="flex-1 flex items-center justify-center bg-plm-bg overflow-auto">
+        <div className="max-w-md w-full p-8 text-center">
+          <div className="flex justify-center items-center gap-3 mb-8">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" className="text-plm-accent">
+              <path
+                d="M12 2L2 7L12 12L22 7L12 2Z"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2 17L12 22L22 17"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2 12L12 17L22 12"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <h1 className="text-3xl font-bold text-plm-fg">{t('welcome.title')}</h1>
+          </div>
+
+          <Loader2 size={40} className="animate-spin text-plm-accent mx-auto mb-4" />
+          <p className="text-plm-fg-muted">{t('welcome.connectingToOrg')}</p>
+
+          {/* Cancel / Start Fresh options */}
+          <div className="mt-8 flex flex-col items-center gap-2">
+            <button
+              onClick={handleCancelConnecting}
+              className="text-sm text-plm-fg-muted hover:text-plm-fg transition-colors underline"
+            >
+              {t('common.cancel')}
+            </button>
+            {hasDesktop() && (
+              <button
+                onClick={handleStartFresh}
+                className="inline-flex items-center gap-1.5 text-sm text-plm-fg-muted hover:text-plm-fg transition-colors"
+              >
+                <Trash2 size={14} />
+                {t('welcome.startFresh', 'Clear saved data & start fresh')}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ============================================
+  // SIGN IN SCREEN (shown when not authenticated)
+  // ============================================
+  if (!user && !isOfflineMode) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-plm-bg overflow-auto relative">
+        {/* Language selector in corner */}
+        <div className="absolute top-4 right-4">
+          <LanguageSelector compact dropdownPosition="bottom-right" />
+        </div>
+
+        <div className="max-w-md w-full p-8">
+          {/* Logo and Title */}
+          <div className="text-center mb-10">
+            <div className="flex justify-center items-center gap-3 mb-4">
+              <svg
+                width="48"
+                height="48"
+                viewBox="0 0 24 24"
+                fill="none"
+                className="text-plm-accent"
+              >
+                <path
+                  d="M12 2L2 7L12 12L22 7L12 2Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M2 17L12 22L22 17"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M2 12L12 17L22 12"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <h1 className="text-3xl font-bold text-plm-fg">{t('welcome.title')}</h1>
+            </div>
+            <p className="text-plm-fg-dim">{t('welcome.tagline')}</p>
+          </div>
+
+          {/* One sign-in page for everyone. Whether an account is an org member or a supplier
+              contact is decided by the org after sign-in, not picked here. */}
+          <div className="space-y-4">
+            <p className="text-center text-sm text-plm-fg-muted mb-6">
+              {t('welcome.signInToAccount')}
+            </p>
+
+            {/* Google OAuth (default) - only show if Google is enabled */}
+            {authMethod === 'google' && googleAllowed && (
+              <>
+                {/* Error message for Google sign-in */}
+                {authError && !isSigningIn && (
+                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
+                    <div className="flex items-start gap-2">
+                      <X size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-sm text-red-400">{authError}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleSignIn}
+                    disabled={isSigningIn || resolveBackend().status !== 'ready'}
+                    className="flex-1 btn btn-primary btn-lg gap-3 justify-center py-4"
+                  >
+                    {isSigningIn ? (
+                      <Loader2 size={20} className="animate-spin" />
+                    ) : authError ? (
+                      <RotateCw size={20} />
+                    ) : (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                      </svg>
+                    )}
+                    {isSigningIn
+                      ? t('welcome.connecting')
+                      : authError
+                        ? t('welcome.tryAgain')
+                        : t('welcome.signInWithGoogle')}
+                  </button>
+
+                  {/* Cancel button when signing in */}
+                  {isSigningIn && (
+                    <button
+                      onClick={cancelSignIn}
+                      className="px-4 btn btn-secondary"
+                      title={t('common.cancel')}
+                    >
+                      <X size={20} />
+                    </button>
+                  )}
+                </div>
+
+                {/* BluePLM Web: get the desktop app for this computer */}
+                {!hasDesktop() && <DownloadDesktopButton />}
+
+                {/* Email/phone entry: desktop only (signInMethods), when the org allows either */}
+                {(emailAllowed || phoneAllowed) && (
+                  <>
+                    <div className="relative my-4">
+                      <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t border-plm-border"></div>
+                      </div>
+                      <div className="relative flex justify-center text-xs">
+                        <span className="px-2 bg-plm-bg text-plm-fg-muted">{t('common.or')}</span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => setAuthMethod(emailAllowed ? 'email' : 'phone')}
+                      className="w-full btn btn-secondary gap-3 justify-center py-3"
+                    >
+                      <Mail size={18} />
+                      {t('welcome.useEmailPassword')}
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+
+            {/* Email/Phone Auth */}
+            {authMethod !== 'google' && (
+              <>
+                {/* Auth Method Tabs - only show if both are enabled, otherwise just show the enabled one */}
+                {emailAllowed && phoneAllowed && (
+                  <div className="flex rounded-lg bg-plm-bg-light p-1 mb-4">
+                    <button
+                      onClick={() => {
+                        setAuthMethod('email')
+                        setIsOtpSent(false)
+                      }}
+                      className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                        authMethod === 'email'
+                          ? 'bg-plm-bg text-plm-fg shadow-sm'
+                          : 'text-plm-fg-muted hover:text-plm-fg'
+                      }`}
+                    >
+                      <Mail size={16} />
+                      {t('welcome.email')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setAuthMethod('phone')
+                        setIsNewAccount(false)
+                      }}
+                      className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                        authMethod === 'phone'
+                          ? 'bg-plm-bg text-plm-fg shadow-sm'
+                          : 'text-plm-fg-muted hover:text-plm-fg'
+                      }`}
+                    >
+                      <Phone size={16} />
+                      {t('welcome.phone')}
+                    </button>
+                  </div>
+                )}
+
+                {/* Error Message */}
+                {authError && (
+                  <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
+                    <p className="text-sm text-red-400">{authError}</p>
+                  </div>
+                )}
+
+                {/* Email Auth Form - only show if email auth is enabled */}
+                {authMethod === 'email' && emailAllowed && (
+                  <div className="space-y-4">
+                    {isNewAccount && (
+                      <div>
+                        <label className="block text-sm font-medium text-plm-fg-muted mb-1.5">
+                          {t('welcome.fullName')}
+                        </label>
+                        <input
+                          type="text"
+                          value={authName}
+                          onChange={(e) => setAuthName(e.target.value)}
+                          placeholder="Your name"
+                          className="w-full px-4 py-3 bg-plm-bg-light border border-plm-border rounded-lg text-plm-fg placeholder-plm-fg-muted focus:outline-none focus:border-plm-accent transition-colors"
+                        />
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block text-sm font-medium text-plm-fg-muted mb-1.5">
+                        {t('welcome.email')}
+                      </label>
+                      <input
+                        type="email"
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        placeholder="you@company.com"
+                        className="w-full px-4 py-3 bg-plm-bg-light border border-plm-border rounded-lg text-plm-fg placeholder-plm-fg-muted focus:outline-none focus:border-plm-accent transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-plm-fg-muted mb-1.5">
+                        {t('welcome.password')}
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={authPassword}
+                          onChange={(e) => setAuthPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className="w-full px-4 py-3 pr-12 bg-plm-bg-light border border-plm-border rounded-lg text-plm-fg placeholder-plm-fg-muted focus:outline-none focus:border-plm-accent transition-colors"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-plm-fg-muted hover:text-plm-fg transition-colors"
+                        >
+                          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Password Confirmation for new accounts */}
+                    {isNewAccount && (
+                      <div>
+                        <label className="block text-sm font-medium text-plm-fg-muted mb-1.5">
+                          {t('welcome.confirmPassword')}
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showPasswordConfirm ? 'text' : 'password'}
+                            value={authPasswordConfirm}
+                            onChange={(e) => setAuthPasswordConfirm(e.target.value)}
+                            placeholder="••••••••"
+                            className={`w-full px-4 py-3 pr-12 bg-plm-bg-light border rounded-lg text-plm-fg placeholder-plm-fg-muted focus:outline-none transition-colors ${
+                              authPasswordConfirm && authPassword !== authPasswordConfirm
+                                ? 'border-red-500 focus:border-red-500'
+                                : 'border-plm-border focus:border-plm-accent'
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-plm-fg-muted hover:text-plm-fg transition-colors"
+                          >
+                            {showPasswordConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                          </button>
+                        </div>
+                        {authPasswordConfirm && authPassword !== authPasswordConfirm && (
+                          <p className="text-xs text-red-400 mt-1">
+                            {t('welcome.passwordMismatch')}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <button
+                      onClick={handleEmailAuth}
+                      disabled={
+                        isSigningIn || (isNewAccount && authPassword !== authPasswordConfirm)
+                      }
+                      className="w-full py-3 bg-plm-accent hover:bg-plm-accent-hover disabled:bg-plm-accent/50 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                    >
+                      {isSigningIn ? (
+                        <Loader2 size={20} className="animate-spin" />
+                      ) : (
+                        <LogIn size={20} />
+                      )}
+                      {isNewAccount ? t('welcome.createAccountBtn') : t('welcome.signIn')}
+                    </button>
+
+                    <div className="text-center">
+                      <button
+                        onClick={() => {
+                          setIsNewAccount(!isNewAccount)
+                          setAuthError(null)
+                          setAuthPasswordConfirm('')
+                        }}
+                        className="text-sm text-plm-fg-muted hover:text-plm-fg transition-colors"
+                      >
+                        {isNewAccount ? t('welcome.alreadyHaveAccount') : t('welcome.noAccount')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Phone Auth Form - only show if phone auth is enabled */}
+                {authMethod === 'phone' && phoneAllowed && (
+                  <div className="space-y-4">
+                    {!isOtpSent ? (
+                      <>
+                        <div>
+                          <label className="block text-sm font-medium text-plm-fg-muted mb-1.5">
+                            {t('welcome.phoneNumber')}
+                          </label>
+                          <input
+                            type="tel"
+                            value={authPhone}
+                            onChange={(e) => setAuthPhone(e.target.value)}
+                            placeholder="+1 555 000 0000"
+                            className="w-full px-4 py-3 bg-plm-bg-light border border-plm-border rounded-lg text-plm-fg placeholder-plm-fg-muted focus:outline-none focus:border-plm-accent transition-colors"
+                          />
+                          <p className="text-xs text-plm-fg-muted mt-1.5">
+                            {t('welcome.includeCountryCode')}
+                          </p>
+                        </div>
+
+                        <button
+                          onClick={handleSendPhoneOTP}
+                          disabled={isSigningIn}
+                          className="w-full py-3 bg-plm-accent hover:bg-plm-accent-hover disabled:bg-plm-accent/50 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                        >
+                          {isSigningIn ? (
+                            <Loader2 size={20} className="animate-spin" />
+                          ) : (
+                            <Phone size={20} />
+                          )}
+                          {t('welcome.sendVerificationCode')}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-center text-sm text-plm-fg-muted mb-4">
+                          {t('welcome.verificationSent')}{' '}
+                          <span className="text-plm-fg font-medium">{authPhone}</span>
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-plm-fg-muted mb-1.5">
+                            {t('welcome.verificationCode')}
+                          </label>
+                          <input
+                            type="text"
+                            value={phoneOtp}
+                            onChange={(e) => setPhoneOtp(e.target.value)}
+                            placeholder="123456"
+                            maxLength={6}
+                            className="w-full px-4 py-3 bg-plm-bg-light border border-plm-border rounded-lg text-plm-fg placeholder-plm-fg-muted focus:outline-none focus:border-plm-accent transition-colors text-center text-2xl tracking-widest"
+                          />
+                        </div>
+
+                        <button
+                          onClick={handleVerifyPhoneOTP}
+                          disabled={isSigningIn}
+                          className="w-full py-3 bg-plm-accent hover:bg-plm-accent-hover disabled:bg-plm-accent/50 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                        >
+                          {isSigningIn ? (
+                            <Loader2 size={20} className="animate-spin" />
+                          ) : (
+                            <Check size={20} />
+                          )}
+                          {t('welcome.verifyAndSignIn')}
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setIsOtpSent(false)
+                            setPhoneOtp('')
+                          }}
+                          className="w-full text-sm text-plm-fg-muted hover:text-plm-fg transition-colors"
+                        >
+                          {t('welcome.useDifferentNumber')}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* Back to Google option */}
+                {googleAllowed && (
+                  <div className="text-center pt-2">
+                    <button
+                      onClick={() => {
+                        setAuthMethod('google')
+                        setAuthError(null)
+                      }}
+                      className="text-sm text-plm-fg-muted hover:text-plm-fg transition-colors"
+                    >
+                      {t('welcome.useGoogleInstead')}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {hasDesktop() && (
+              <div className="text-center text-xs text-plm-fg-muted mt-4">
+                {t('welcome.roleSetByOrg')}
+              </div>
+            )}
+
+            <WorkOfflineButton
+              withDivider
+              onClick={handleOfflineMode}
+              className="w-full btn btn-secondary gap-3 justify-center py-3"
+            />
+          </div>
+
+          {/* Footer and Start Fresh: desktop only. The web sign-in page stays minimal, and its
+              backend is pinned, so there is no stored session or org to start fresh from. */}
+          {hasDesktop() && (
+            <div className="text-center mt-12 text-xs text-plm-fg-muted">
+              {t('welcome.madeWith')}
+            </div>
+          )}
+
+          {/* Start Fresh & Change Organization options */}
+          <div className="text-center mt-4 space-y-2">
+            {hasDesktop() && (
+              <button
+                onClick={handleStartFresh}
+                className="flex items-center justify-center gap-1.5 text-xs text-plm-fg-muted hover:text-plm-fg transition-colors mx-auto"
+              >
+                <Trash2 size={12} />
+                {t('welcome.clearSession', 'Clear session & start fresh')}
+              </button>
+            )}
+            {onChangeOrg && (
+              <button
+                onClick={onChangeOrg}
+                className="text-xs text-plm-fg-muted hover:text-plm-fg transition-colors underline"
+              >
+                {t('welcome.changeOrganization', 'Change Organization')}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ============================================
+  // NO ORGANIZATION SCREEN (signed in but not linked to any org)
+  // ============================================
+  if (user && !organization && !isOfflineMode) {
+    const handleSignOutAndRetry = async () => {
+      log.info('[WelcomeScreen]', 'User signing out to retry with different account')
+      await getBackend().auth.signOut()
+    }
+
+    return (
+      <div className="flex-1 flex items-center justify-center bg-plm-bg overflow-auto">
+        <div className="max-w-md w-full p-8">
+          {/* Logo and Title */}
+          <div className="text-center mb-8">
+            <div className="flex justify-center items-center gap-3 mb-4">
+              <svg
+                width="48"
+                height="48"
+                viewBox="0 0 24 24"
+                fill="none"
+                className="text-plm-warning"
+              >
+                <path
+                  d="M12 2L2 7L12 12L22 7L12 2Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M2 17L12 22L22 17"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M2 12L12 17L22 12"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <h1 className="text-2xl font-bold text-plm-fg">{t('welcome.title')}</h1>
+            </div>
+          </div>
+
+          {/* User Info */}
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-plm-bg-light border border-plm-border rounded-full mb-4">
+              {getEffectiveAvatarUrl(user) ? (
+                <img
+                  src={getEffectiveAvatarUrl(user)!}
+                  alt=""
+                  className="w-5 h-5 rounded-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <div className="w-5 h-5 rounded-full bg-plm-accent flex items-center justify-center text-[10px] text-white font-semibold">
+                  {getInitials(user.full_name || user.email)}
+                </div>
+              )}
+              <span className="text-sm text-plm-fg-dim">{user.full_name || user.email}</span>
+            </div>
+          </div>
+
+          {/* Warning Card */}
+          <div className="bg-plm-warning/10 border border-plm-warning/30 rounded-xl p-6 mb-6">
+            <div className="flex gap-4">
+              <div className="flex-shrink-0">
+                <AlertTriangle className="w-6 h-6 text-plm-warning" />
+              </div>
+              <div>
+                <h3 className="text-plm-fg font-semibold mb-2">
+                  {t('welcome.noOrgTitle', 'No Organization Found')}
+                </h3>
+                <p className="text-sm text-plm-fg-muted">
+                  {t(
+                    'welcome.noOrgDesc',
+                    "Your account isn't linked to any organization. This can happen if:",
+                  )}
+                </p>
+                <ul className="text-sm text-plm-fg-muted mt-2 space-y-1 list-disc list-inside">
+                  <li>{t('welcome.noOrgReason1', "You haven't been invited yet")}</li>
+                  <li>
+                    {t(
+                      'welcome.noOrgReason2',
+                      'You signed in with a different email than the invite',
+                    )}
+                  </li>
+                  <li>{t('welcome.noOrgReason3', "The invite hasn't been processed yet")}</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="space-y-3">
+            <button
+              onClick={handleSignOutAndRetry}
+              className="w-full py-3 bg-plm-accent hover:bg-plm-accent-hover text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+            >
+              <LogOut size={18} />
+              {t('welcome.signOutAndRetry', 'Sign Out & Try Different Account')}
+            </button>
+
+            <WorkOfflineButton
+              onClick={handleOfflineMode}
+              className="w-full py-3 bg-plm-bg-light border border-plm-border hover:bg-plm-bg-light/80 text-plm-fg font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+            />
+          </div>
+
+          {/* Help Text */}
+          <div className="mt-6 p-4 bg-plm-bg-light border border-plm-border rounded-lg">
+            <p className="text-xs text-plm-fg-muted text-center">
+              {t(
+                'welcome.noOrgHelp',
+                'If you were invited, please check your email for the invite link and make sure to sign in with the same email address that received the invitation. Contact your administrator if you need help.',
+              )}
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ============================================
+  // VAULT CONNECTION SCREEN (shown when authenticated or offline)
+  // ============================================
+  return (
+    <div className="flex-1 flex items-center justify-center bg-plm-bg overflow-auto">
+      <div className="max-w-lg w-full p-8">
+        {/* Logo and Title */}
+        <div className="text-center mb-8">
+          <div className="flex justify-center items-center gap-3 mb-4">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" className="text-plm-accent">
+              <path
+                d="M12 2L2 7L12 12L22 7L12 2Z"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2 17L12 22L22 17"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2 12L12 17L22 12"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <h1 className="text-2xl font-bold text-plm-fg">{t('welcome.title')}</h1>
+          </div>
+
+          {/* User & Org Info or Offline Badge */}
+          {isOfflineMode ? (
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-plm-warning/10 border border-plm-warning/30 rounded-full">
+              <WifiOff size={14} className="text-plm-warning" />
+              <span className="text-sm text-plm-warning font-medium">
+                {t('welcome.offlineMode')}
+              </span>
+            </div>
+          ) : (
+            user && (
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-plm-bg-light border border-plm-border rounded-full">
+                {getEffectiveAvatarUrl(user) ? (
+                  <>
+                    <img
+                      src={getEffectiveAvatarUrl(user)!}
+                      alt=""
+                      className="w-5 h-5 rounded-full object-cover"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement
+                        target.style.display = 'none'
+                        target.nextElementSibling?.classList.remove('hidden')
+                      }}
+                    />
+                    <div className="w-5 h-5 rounded-full bg-plm-accent flex items-center justify-center text-[10px] text-white font-semibold hidden">
+                      {getInitials(user.full_name || user.email)}
+                    </div>
+                  </>
+                ) : (
+                  <div className="w-5 h-5 rounded-full bg-plm-accent flex items-center justify-center text-[10px] text-white font-semibold">
+                    {getInitials(user.full_name || user.email)}
+                  </div>
+                )}
+                <span className="text-sm text-plm-fg-dim">{user.full_name || user.email}</span>
+                {organization && (
+                  <>
+                    <span className="text-plm-fg-muted">•</span>
+                    <span className="text-sm text-plm-accent font-medium">{organization.name}</span>
+                  </>
+                )}
+              </div>
+            )
+          )}
+        </div>
+
+        {/* Organization Vaults */}
+        {!isOfflineMode && organization && orgVaults.length > 0 && (
+          <div className="mb-6">
+            <div className="text-xs text-plm-fg-muted uppercase tracking-wide mb-3 flex items-center gap-2">
+              <Database size={14} />
+              {t('welcome.organizationVaults')}
+            </div>
+
+            <div className="space-y-2">
+              {orgVaults.map((vault) => {
+                const connected = isVaultConnected(vault.id)
+                const isConnectingThis = connectingVaultId === vault.id
+
+                return (
+                  <div
+                    key={vault.id}
+                    className={`bg-plm-bg-light border rounded-xl p-4 transition-colors ${
+                      connected
+                        ? 'border-plm-accent'
+                        : 'border-plm-border hover:border-plm-border-light'
+                    }`}
+                  >
+                    <div className="flex items-center gap-4">
+                      <div
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                          connected ? 'bg-plm-accent/20' : 'bg-plm-bg'
+                        }`}
+                      >
+                        <HardDrive
+                          size={20}
+                          className={connected ? 'text-plm-accent' : 'text-plm-fg-muted'}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-medium text-plm-fg truncate">{vault.name}</h3>
+                          {vault.is_default && (
+                            <span className="px-1.5 py-0.5 bg-plm-accent/20 text-plm-accent text-[10px] rounded">
+                              {t('common.default')}
+                            </span>
+                          )}
+                          {connected && <Check size={14} className="text-plm-success" />}
+                        </div>
+                        <div className="flex items-center gap-3 text-xs text-plm-fg-muted">
+                          {vault.stats && (
+                            <>
+                              <span>
+                                {vault.stats.fileCount} file{vault.stats.fileCount !== 1 ? 's' : ''}
+                              </span>
+                              <span>•</span>
+                              <span>{formatSize(vault.stats.totalSize)}</span>
+                            </>
+                          )}
+                          {vault.description && (
+                            <>
+                              {vault.stats && <span>•</span>}
+                              <span className="truncate">{vault.description}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {connected ? (
+                        <button
+                          onClick={() => {
+                            const cv = connectedVaults.find((v) => v.id === vault.id)
+                            if (cv) onOpenRecentVault(cv.localPath)
+                          }}
+                          className="btn btn-primary btn-sm gap-1"
+                        >
+                          <FolderPlus size={14} />
+                          {t('common.open')}
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleConnectVault(vault)}
+                          disabled={isConnectingThis}
+                          className="btn btn-secondary btn-sm gap-1"
+                        >
+                          {isConnectingThis ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <Link size={14} />
+                          )}
+                          {t('common.connect')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* No vaults message */}
+        {!isOfflineMode && organization && orgVaults.length === 0 && !isLoadingVaults && (
+          <div className="mb-6 p-6 bg-plm-bg-light border border-plm-border rounded-xl text-center">
+            <Database size={32} className="text-plm-fg-muted mx-auto mb-3" />
+            <h3 className="font-medium text-plm-fg mb-1">{t('welcome.noVaultsCreated')}</h3>
+            <p className="text-sm text-plm-fg-muted mb-4">
+              {isAdmin ? t('welcome.noVaultsAdminMsg') : t('welcome.noVaultsUserMsg')}
+            </p>
+            {isAdmin && <p className="text-xs text-plm-fg-dim">{t('welcome.advancedOptions')}</p>}
+          </div>
+        )}
+
+        {/* Loading vaults */}
+        {isLoadingVaults && (
+          <div className="mb-6 p-6 bg-plm-bg-light border border-plm-border rounded-xl flex items-center justify-center">
+            <Loader2 size={24} className="animate-spin text-plm-fg-muted" />
+          </div>
+        )}
+
+        {/* Offline mode - legacy vault connection */}
+        {isOfflineMode && (
+          <div className="bg-plm-bg-light border border-plm-border rounded-xl p-6 mb-6">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-12 h-12 rounded-xl bg-plm-warning/20 flex items-center justify-center flex-shrink-0">
+                <HardDrive size={24} className="text-plm-warning" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h2 className="text-lg font-semibold text-plm-fg truncate">
+                  {t('welcome.localVault')}
+                </h2>
+                <p className="text-xs text-plm-fg-muted truncate">
+                  {recentVaults[0] || buildVaultPath(platform, 'local-vault')}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={handleConnectLegacy}
+              disabled={isConnectingVault}
+              className="w-full btn btn-primary btn-lg gap-2 justify-center"
+            >
+              {isConnectingVault ? (
+                <Loader2 size={20} className="animate-spin" />
+              ) : (
+                <FolderPlus size={20} />
+              )}
+              {t('common.connect')}
+            </button>
+          </div>
+        )}
+
+        {/* Logs/Troubleshoot Button */}
+        <div className="mb-6">
+          <button
+            onClick={() => setShowLogsModal(true)}
+            className="w-full btn btn-ghost gap-2 justify-center py-2 text-sm text-plm-fg-muted hover:text-plm-fg"
+          >
+            View Logs
+          </button>
+        </div>
+
+        {/* Footer */}
+        {hasDesktop() && (
+          <div className="text-center mt-6 text-xs text-plm-fg-muted">{t('welcome.madeWith')}</div>
+        )}
+      </div>
+
+      {/* Logs Modal */}
+      {showLogsModal && <LogViewer onClose={() => setShowLogsModal(false)} />}
+
+      {/* Vault Setup Dialog */}
+      {setupVault && (
+        <VaultSetupDialog
+          vaultId={setupVault.id}
+          vaultName={setupVault.name}
+          vaultDescription={setupVault.description}
+          stats={setupVault.stats}
+          syncStats={setupVaultSyncStats || undefined}
+          initialSizeLimit={autoDownloadSizeLimit}
+          vaultLocalPath={setupVaultPath || undefined}
+          onComplete={handleVaultSetupComplete}
+          onCancel={handleVaultSetupCancel}
+        />
+      )}
+    </div>
+  )
+}
