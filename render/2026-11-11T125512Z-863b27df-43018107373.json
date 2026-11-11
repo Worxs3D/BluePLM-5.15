@@ -1,0 +1,2783 @@
+{
+  "schema": 1,
+  "sha": "863b27dfae63f62f933320cfeb58d053b9b45970",
+  "ref": "refs/heads/main",
+  "runId": "43018107373",
+  "date": "2026-11-11T12:55:01.854Z",
+  "fileCount": 30000,
+  "reps": 3,
+  "sessionMinutes": 30,
+  "metrics": {
+    "coldStart.launchToLoadedMs": 3814,
+    "coldStart.navigationToLoadedMs": 3077,
+    "coldStart.longTasks": 8,
+    "coldStart.totalBlockingMs": 1671,
+    "coldStart.longestTaskMs": 587,
+    "coldStart.scriptingMs": 1616.8,
+    "coldStart.layoutMs": 107.3,
+    "coldStart.paintMs": 32.9,
+    "coldStart.gcMs": 342.4,
+    "display.vsyncMs": 15.6,
+    "search.settleMs": 536,
+    "search.rows": 25,
+    "search.longTasks": 1,
+    "search.totalBlockingMs": 229,
+    "search.longestTaskMs": 279,
+    "search.scriptingMs": 306.3,
+    "search.layoutMs": 39.4,
+    "search.paintMs": 42.5,
+    "search.gcMs": 34.7,
+    "scroll.distancePx": 719826,
+    "scroll.frames": 2029,
+    "scroll.durationMs": 123594,
+    "scroll.fps": 16.4,
+    "scroll.p50FrameMs": 62.5,
+    "scroll.p95FrameMs": 78.2,
+    "scroll.maxFrameMs": 406.2,
+    "scroll.droppedFrames": 5881,
+    "scroll.jankyFrames": 2027,
+    "scroll.longTasks": 1270,
+    "scroll.totalBlockingMs": 13071,
+    "scroll.longestTaskMs": 130,
+    "scroll.scriptingMs": 30651.7,
+    "scroll.layoutMs": 41328.6,
+    "scroll.paintMs": 28073.7,
+    "scroll.gcMs": 3079.9,
+    "tree.settleMs": 248,
+    "tree.longTasks": 1,
+    "tree.totalBlockingMs": 5,
+    "tree.longestTaskMs": 55,
+    "tree.scriptingMs": 46.2,
+    "tree.layoutMs": 29.5,
+    "tree.paintMs": 15.6,
+    "tree.gcMs": 78.8,
+    "select.clicks": 10,
+    "select.medianClickMs": 107,
+    "select.maxClickMs": 346,
+    "select.longTasks": 6,
+    "select.totalBlockingMs": 54,
+    "select.longestTaskMs": 69,
+    "select.scriptingMs": 544.8,
+    "select.layoutMs": 100.1,
+    "select.paintMs": 324.7,
+    "select.gcMs": 108.6,
+    "realtime.delivered": 500,
+    "realtime.settleMs": 124,
+    "realtime.longTasks": 0,
+    "realtime.totalBlockingMs": 0,
+    "realtime.longestTaskMs": 0,
+    "realtime.scriptingMs": 0.4,
+    "realtime.layoutMs": 0,
+    "realtime.paintMs": 0.2,
+    "realtime.gcMs": 12.5,
+    "session.cycles": 125,
+    "session.supersededRows": 0,
+    "session.heapStartMB": 97.8,
+    "session.heapEndMB": 81.5,
+    "session.heapPeakMB": 103,
+    "session.heapGrowthMB": -16.2,
+    "session.heapSlopeMBPer10Min": -3.9,
+    "session.longTasks": 10784,
+    "session.totalBlockingMs": 162021
+  },
+  "runner": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cores": 2
+  },
+  "repetitions": [
+    {
+      "coldStart.launchToLoadedMs": 4267,
+      "coldStart.navigationToLoadedMs": 3467,
+      "coldStart.longTasks": 9,
+      "coldStart.totalBlockingMs": 1844,
+      "coldStart.longestTaskMs": 607,
+      "coldStart.scriptingMs": 1507.2,
+      "coldStart.layoutMs": 51.900000000000006,
+      "coldStart.paintMs": 27.8,
+      "coldStart.gcMs": 273.3,
+      "display.vsyncMs": 15.6,
+      "search.settleMs": 694,
+      "search.rows": 25,
+      "search.longTasks": 1,
+      "search.totalBlockingMs": 229,
+      "search.longestTaskMs": 279,
+      "search.scriptingMs": 338.8,
+      "search.layoutMs": 39.4,
+      "search.paintMs": 50.2,
+      "search.gcMs": 84.4,
+      "scroll.distancePx": 719826,
+      "scroll.frames": 2029,
+      "scroll.durationMs": 124681,
+      "scroll.fps": 16.3,
+      "scroll.p50FrameMs": 62.5,
+      "scroll.p95FrameMs": 78.2,
+      "scroll.maxFrameMs": 468.7,
+      "scroll.droppedFrames": 5951,
+      "scroll.jankyFrames": 2027,
+      "scroll.longTasks": 1270,
+      "scroll.totalBlockingMs": 13071,
+      "scroll.longestTaskMs": 129,
+      "scroll.scriptingMs": 31387.3,
+      "scroll.layoutMs": 43832.1,
+      "scroll.paintMs": 28073.7,
+      "scroll.gcMs": 3079.9,
+      "tree.settleMs": 131,
+      "tree.longTasks": 1,
+      "tree.totalBlockingMs": 5,
+      "tree.longestTaskMs": 55,
+      "tree.scriptingMs": 47,
+      "tree.layoutMs": 29.5,
+      "tree.paintMs": 15.4,
+      "tree.gcMs": 2.4,
+      "select.clicks": 10,
+      "select.medianClickMs": 107,
+      "select.maxClickMs": 346,
+      "select.longTasks": 6,
+      "select.totalBlockingMs": 54,
+      "select.longestTaskMs": 68,
+      "select.scriptingMs": 544.8,
+      "select.layoutMs": 96.7,
+      "select.paintMs": 324.7,
+      "select.gcMs": 91,
+      "realtime.delivered": 500,
+      "realtime.settleMs": 217,
+      "realtime.longTasks": 0,
+      "realtime.totalBlockingMs": 0,
+      "realtime.longestTaskMs": 0,
+      "realtime.scriptingMs": 0.4,
+      "realtime.layoutMs": 0,
+      "realtime.paintMs": 0.3,
+      "realtime.gcMs": 97.1
+    },
+    {
+      "coldStart.launchToLoadedMs": 3516,
+      "coldStart.navigationToLoadedMs": 2938,
+      "coldStart.longTasks": 8,
+      "coldStart.totalBlockingMs": 1488,
+      "coldStart.longestTaskMs": 587,
+      "coldStart.scriptingMs": 1616.8,
+      "coldStart.layoutMs": 107.3,
+      "coldStart.paintMs": 32.9,
+      "coldStart.gcMs": 342.4,
+      "display.vsyncMs": 15.6,
+      "search.settleMs": 472,
+      "search.rows": 25,
+      "search.longTasks": 2,
+      "search.totalBlockingMs": 220,
+      "search.longestTaskMs": 268,
+      "search.scriptingMs": 302.1,
+      "search.layoutMs": 43.7,
+      "search.paintMs": 42.5,
+      "search.gcMs": 34.7,
+      "scroll.distancePx": 719826,
+      "scroll.frames": 2029,
+      "scroll.durationMs": 123594,
+      "scroll.fps": 16.4,
+      "scroll.p50FrameMs": 62.5,
+      "scroll.p95FrameMs": 78.2,
+      "scroll.maxFrameMs": 375,
+      "scroll.droppedFrames": 5881,
+      "scroll.jankyFrames": 2027,
+      "scroll.longTasks": 1671,
+      "scroll.totalBlockingMs": 13254,
+      "scroll.longestTaskMs": 295,
+      "scroll.scriptingMs": 27381,
+      "scroll.layoutMs": 34152.9,
+      "scroll.paintMs": 38738.7,
+      "scroll.gcMs": 3510.7,
+      "tree.settleMs": 248,
+      "tree.longTasks": 1,
+      "tree.totalBlockingMs": 6,
+      "tree.longestTaskMs": 56,
+      "tree.scriptingMs": 46.2,
+      "tree.layoutMs": 20.4,
+      "tree.paintMs": 15.6,
+      "tree.gcMs": 78.8,
+      "select.clicks": 10,
+      "select.medianClickMs": 101,
+      "select.maxClickMs": 412,
+      "select.longTasks": 6,
+      "select.totalBlockingMs": 59,
+      "select.longestTaskMs": 69,
+      "select.scriptingMs": 559.5,
+      "select.layoutMs": 100.1,
+      "select.paintMs": 295.9,
+      "select.gcMs": 116.4,
+      "realtime.delivered": 500,
+      "realtime.settleMs": 124,
+      "realtime.longTasks": 0,
+      "realtime.totalBlockingMs": 0,
+      "realtime.longestTaskMs": 0,
+      "realtime.scriptingMs": 3.7,
+      "realtime.layoutMs": 0,
+      "realtime.paintMs": 0.1,
+      "realtime.gcMs": 11.4
+    },
+    {
+      "coldStart.launchToLoadedMs": 3814,
+      "coldStart.navigationToLoadedMs": 3077,
+      "coldStart.longTasks": 8,
+      "coldStart.totalBlockingMs": 1671,
+      "coldStart.longestTaskMs": 566,
+      "coldStart.scriptingMs": 1758.6,
+      "coldStart.layoutMs": 279.9,
+      "coldStart.paintMs": 34.3,
+      "coldStart.gcMs": 347.4,
+      "display.vsyncMs": 15.6,
+      "search.settleMs": 536,
+      "search.rows": 25,
+      "search.longTasks": 1,
+      "search.totalBlockingMs": 230,
+      "search.longestTaskMs": 280,
+      "search.scriptingMs": 306.3,
+      "search.layoutMs": 34.3,
+      "search.paintMs": 42.5,
+      "search.gcMs": 28.3,
+      "scroll.distancePx": 719826,
+      "scroll.frames": 2029,
+      "scroll.durationMs": 120328,
+      "scroll.fps": 16.9,
+      "scroll.p50FrameMs": 62.5,
+      "scroll.p95FrameMs": 78.2,
+      "scroll.maxFrameMs": 406.2,
+      "scroll.droppedFrames": 5672,
+      "scroll.jankyFrames": 2027,
+      "scroll.longTasks": 1083,
+      "scroll.totalBlockingMs": 10042,
+      "scroll.longestTaskMs": 130,
+      "scroll.scriptingMs": 30651.7,
+      "scroll.layoutMs": 41328.6,
+      "scroll.paintMs": 27305.2,
+      "scroll.gcMs": 3064.7,
+      "tree.settleMs": 255,
+      "tree.longTasks": 1,
+      "tree.totalBlockingMs": 3,
+      "tree.longestTaskMs": 53,
+      "tree.scriptingMs": 46.2,
+      "tree.layoutMs": 30.9,
+      "tree.paintMs": 25.4,
+      "tree.gcMs": 89.4,
+      "select.clicks": 10,
+      "select.medianClickMs": 111,
+      "select.maxClickMs": 139,
+      "select.longTasks": 4,
+      "select.totalBlockingMs": 36,
+      "select.longestTaskMs": 70,
+      "select.scriptingMs": 518.4,
+      "select.layoutMs": 114.2,
+      "select.paintMs": 327.9,
+      "select.gcMs": 108.6,
+      "realtime.delivered": 500,
+      "realtime.settleMs": 119,
+      "realtime.longTasks": 0,
+      "realtime.totalBlockingMs": 0,
+      "realtime.longestTaskMs": 0,
+      "realtime.scriptingMs": 0.4,
+      "realtime.layoutMs": 0,
+      "realtime.paintMs": 0.2,
+      "realtime.gcMs": 12.5
+    }
+  ],
+  "heap": [
+    {
+      "minute": 0,
+      "usedMB": 97.76057434082031
+    },
+    {
+      "minute": 1.16,
+      "usedMB": 103.01839828491211
+    },
+    {
+      "minute": 2.11,
+      "usedMB": 101.10604858398438
+    },
+    {
+      "minute": 3.15,
+      "usedMB": 99.92365264892578
+    },
+    {
+      "minute": 4.1,
+      "usedMB": 101.73821258544922
+    },
+    {
+      "minute": 5.13,
+      "usedMB": 91.77191925048828
+    },
+    {
+      "minute": 6.13,
+      "usedMB": 102.2403564453125
+    },
+    {
+      "minute": 7.16,
+      "usedMB": 102.98372650146484
+    },
+    {
+      "minute": 8.21,
+      "usedMB": 87.38775634765625
+    },
+    {
+      "minute": 9.15,
+      "usedMB": 86.3106803894043
+    },
+    {
+      "minute": 10.15,
+      "usedMB": 77.71600723266602
+    },
+    {
+      "minute": 11.09,
+      "usedMB": 86.96748352050781
+    },
+    {
+      "minute": 12.03,
+      "usedMB": 88.9566650390625
+    },
+    {
+      "minute": 13.21,
+      "usedMB": 91.0077018737793
+    },
+    {
+      "minute": 14.1,
+      "usedMB": 87.52762985229492
+    },
+    {
+      "minute": 15.07,
+      "usedMB": 87.3771858215332
+    },
+    {
+      "minute": 16.21,
+      "usedMB": 89.24222183227539
+    },
+    {
+      "minute": 17.2,
+      "usedMB": 79.27360534667969
+    },
+    {
+      "minute": 18.11,
+      "usedMB": 90.42411422729492
+    },
+    {
+      "minute": 19.06,
+      "usedMB": 91.052978515625
+    },
+    {
+      "minute": 20.08,
+      "usedMB": 88.65242767333984
+    },
+    {
+      "minute": 21.03,
+      "usedMB": 90.24505615234375
+    },
+    {
+      "minute": 22.06,
+      "usedMB": 80.08217239379883
+    },
+    {
+      "minute": 23.2,
+      "usedMB": 89.51961517333984
+    },
+    {
+      "minute": 24.16,
+      "usedMB": 89.64858627319336
+    },
+    {
+      "minute": 25.18,
+      "usedMB": 93.49494934082031
+    },
+    {
+      "minute": 26.08,
+      "usedMB": 91.78149795532227
+    },
+    {
+      "minute": 27.04,
+      "usedMB": 91.07445526123047
+    },
+    {
+      "minute": 28.12,
+      "usedMB": 91.88257217407227
+    },
+    {
+      "minute": 29.08,
+      "usedMB": 80.67044830322266
+    },
+    {
+      "minute": 30.16,
+      "usedMB": 92.33308029174805
+    },
+    {
+      "minute": 30.17,
+      "usedMB": 81.53314208984375
+    }
+  ],
+  "heapByStep": {
+    "expand": -101.3,
+    "open-folder": -25.6,
+    "select": -18.2,
+    "search": 68.9,
+    "scroll": -23.3,
+    "scroll-top": 3.6,
+    "clear-search": -44.8,
+    "realtime-50": 36.2,
+    "collapse": -23.8,
+    "settle": -0.7
+  },
+  "retained": [
+    {
+      "stack": "NameCell src/features/source/browser/components/FileList/cells/NameCell.tsx:43 < updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489 < beginWork node_modules/react-dom/cjs/react-dom-client.production.js:7392 < renderRootSync node_modules/react-dom/cjs/react-dom-client.production.js:11120 < performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:10681 < flushSyncWorkAcrossRoots_impl node_modules/react-dom/cjs/react-dom-client.production.js:11918",
+      "MB": 25.8
+    },
+    {
+      "stack": "split < (anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:255 < updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162 < useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120 < FileTree src/features/source/explorer/FileTree.tsx:82 < updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489",
+      "MB": 13
+    },
+    {
+      "stack": "emitRealtime src/test/fakeSupabase.ts:602 < realtimeBurst src/perf/app/control.ts:187 < (anonymous) < evaluate < (anonymous) < (root)",
+      "MB": 4.2
+    },
+    {
+      "stack": "indexOf src/stores/fileIdIndex.ts:23 < (anonymous) src/hooks/useRealtimeSubscriptions.ts:544 < emitRealtime src/test/fakeSupabase.ts:602 < realtimeBurst src/perf/app/control.ts:187 < (anonymous) < evaluate",
+      "MB": 2.6
+    },
+    {
+      "stack": "split < file src/features/source/browser/utils/filtering.ts:179 < filter < getFilesInFolder src/features/source/browser/utils/filtering.ts:175 < getFolderChildren src/features/source/browser/utils/folderIndex.ts:98 < (anonymous) src/features/source/browser/hooks/useSorting.ts:69",
+      "MB": 2.4
+    },
+    {
+      "stack": "(anonymous) src/features/source/browser/components/FileList/buildVirtualRows.ts:322 < buildVirtualRows src/features/source/browser/components/FileList/buildVirtualRows.ts:289 < (anonymous) src/features/source/browser/components/FileList/FileListBody.tsx:281 < updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162 < (anonymous) src/features/source/browser/components/FileList/FileListBody.tsx:141 < updateForwardRef node_modules/react-dom/cjs/react-dom-client.production.js:6126",
+      "MB": 1
+    },
+    {
+      "stack": "(anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:255 < updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162 < useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120 < FileTree src/features/source/explorer/FileTree.tsx:82 < updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489 < beginWork node_modules/react-dom/cjs/react-dom-client.production.js:7392",
+      "MB": 1
+    },
+    {
+      "stack": "set < indexOf src/stores/fileIdIndex.ts:23 < (anonymous) src/hooks/useRealtimeSubscriptions.ts:544 < emitRealtime src/test/fakeSupabase.ts:602 < realtimeBurst src/perf/app/control.ts:187 < (anonymous)",
+      "MB": 0.9
+    },
+    {
+      "stack": "(anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:292 < (anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:255 < updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162 < useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120 < FileTree src/features/source/explorer/FileTree.tsx:82 < updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489",
+      "MB": 0.8
+    },
+    {
+      "stack": "applyServerPdmUpdate src/stores/serverPdmUpdate.ts:10 < reduce < f src/stores/serverPdmUpdate.ts:117 < map < applyServerPdmUpdates src/stores/serverPdmUpdate.ts:107 < state src/stores/slices/filesSlice.ts:1709",
+      "MB": 0.8
+    },
+    {
+      "stack": "NameCell src/features/source/browser/components/FileList/cells/NameCell.tsx:43 < updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489 < beginWork node_modules/react-dom/cjs/react-dom-client.production.js:7392 < renderRootSync node_modules/react-dom/cjs/react-dom-client.production.js:11120 < performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:10681 < performSyncWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:12084",
+      "MB": 0.8
+    },
+    {
+      "stack": "buildIndex src/features/source/browser/utils/folderIndex.ts:45 < getFolderChildren src/features/source/browser/utils/folderIndex.ts:98 < (anonymous) src/features/source/browser/hooks/useSorting.ts:69 < updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162 < useSorting src/features/source/browser/hooks/useSorting.ts:42 < FilePane src/features/source/browser/FilePane.tsx:117",
+      "MB": 0.6
+    },
+    {
+      "stack": "reconcileCheckoutProfile src/types/pdm.ts:537 < mergePdmFileData src/types/pdm.ts:550 < applyServerPdmUpdate src/stores/serverPdmUpdate.ts:10 < reduce < f src/stores/serverPdmUpdate.ts:117 < map",
+      "MB": 0.6
+    },
+    {
+      "stack": "list src/perf/app/control.ts:105 < (root)",
+      "MB": 0.5
+    },
+    {
+      "stack": "getCheckoutSignature src/lib/checkout/checkoutDisplay.ts:160 < getCheckoutDisplayUser src/lib/checkout/checkoutDisplay.ts:176 < (anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:255 < updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162 < useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120 < FileTree src/features/source/explorer/FileTree.tsx:82",
+      "MB": 0.5
+    },
+    {
+      "stack": "split < (anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:255 < updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162 < Is.P.useMemo node_modules/react/cjs/react.production.js:513 < useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120 < FileTree src/features/source/explorer/FileTree.tsx:82",
+      "MB": 0.5
+    },
+    {
+      "stack": "commitDeletionEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.production.js:9159 < recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.production.js:9384 < commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.production.js:9427 < commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.production.js:9427 < recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.production.js:9384 < commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.production.js:9427",
+      "MB": 0.3
+    },
+    {
+      "stack": "(V8 API) < (root)",
+      "MB": 0.3
+    },
+    {
+      "stack": "set < (anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:255 < updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162 < useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120 < FileTree src/features/source/explorer/FileTree.tsx:82 < updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489",
+      "MB": 0.3
+    },
+    {
+      "stack": "map < applyServerPdmUpdates src/stores/serverPdmUpdate.ts:107 < state src/stores/slices/filesSlice.ts:1709 < (anonymous) node_modules/zustand/esm/vanilla.mjs:4 < (anonymous) src/stores/pdmStore.ts:187 < ids src/hooks/useRealtimeSubscriptions.ts:352",
+      "MB": 0.2
+    }
+  ],
+  "probes": {
+    "alive": 6250,
+    "newestEvent": 6249,
+    "files": 6250,
+    "superseded": 0,
+    "oldest": [
+      {
+        "event": 0,
+        "file": 0,
+        "superseded": false,
+        "path": [
+          "2 -> hidden:system / NativeContext / file://",
+          "global_object -> object:Window (global*) / file://",
+          "<symbol Window#DocumentCachedAccessor> -> native:HTMLDocument",
+          "[9] -> native:<div data-file-pane=\"true\" tabindex=\"-1\" class=\"flex-1 flex ",
+          "__reactProps$9ss7kci41om -> object:Object",
+          "onDrop -> closure:",
+          "context -> object:system / Context",
+          "n -> object:Array",
+          "[2660] -> object:Object",
+          "pdmData -> object:Object"
+        ]
+      },
+      {
+        "event": 1,
+        "file": 59,
+        "superseded": false,
+        "path": [
+          "2 -> hidden:system / NativeContext / file://",
+          "global_object -> object:Window (global*) / file://",
+          "<symbol Window#DocumentCachedAccessor> -> native:HTMLDocument",
+          "[9] -> native:<div data-file-pane=\"true\" tabindex=\"-1\" class=\"flex-1 flex ",
+          "__reactProps$9ss7kci41om -> object:Object",
+          "onDrop -> closure:",
+          "context -> object:system / Context",
+          "n -> object:Array",
+          "[2717] -> object:Object",
+          "pdmData -> object:Object"
+        ]
+      },
+      {
+        "event": 2,
+        "file": 118,
+        "superseded": false,
+        "path": [
+          "2 -> hidden:system / NativeContext / file://",
+          "global_object -> object:Window (global*) / file://",
+          "<symbol Window#DocumentCachedAccessor> -> native:HTMLDocument",
+          "[9] -> native:<div data-file-pane=\"true\" tabindex=\"-1\" class=\"flex-1 flex ",
+          "__reactProps$9ss7kci41om -> object:Object",
+          "onDrop -> closure:",
+          "context -> object:system / Context",
+          "n -> object:Array",
+          "[2774] -> object:Object",
+          "pdmData -> object:Object"
+        ]
+      },
+      {
+        "event": 3,
+        "file": 177,
+        "superseded": false,
+        "path": [
+          "2 -> hidden:system / NativeContext / file://",
+          "global_object -> object:Window (global*) / file://",
+          "<symbol Window#DocumentCachedAccessor> -> native:HTMLDocument",
+          "[9] -> native:<div data-file-pane=\"true\" tabindex=\"-1\" class=\"flex-1 flex ",
+          "__reactProps$9ss7kci41om -> object:Object",
+          "onDrop -> closure:",
+          "context -> object:system / Context",
+          "n -> object:Array",
+          "[2831] -> object:Object",
+          "pdmData -> object:Object"
+        ]
+      }
+    ]
+  },
+  "topSelfTime": {
+    "cold-start": [
+      [
+        "FunctionCall",
+        957.2
+      ],
+      [
+        "RunTask",
+        604.4
+      ],
+      [
+        "TimerFire",
+        536.7
+      ],
+      [
+        "V8.GC_SCAVENGER_SCAVENGE_PARALLEL",
+        160
+      ],
+      [
+        "V8.GC_MC_INCREMENTAL",
+        81.4
+      ],
+      [
+        "UpdateLayoutTree",
+        35.2
+      ],
+      [
+        "Layout",
+        16.7
+      ],
+      [
+        "Paint",
+        9.6
+      ],
+      [
+        "PrePaint",
+        8.5
+      ],
+      [
+        "Layerize",
+        8
+      ],
+      [
+        "EvaluateScript",
+        7.2
+      ],
+      [
+        "FireIdleCallback",
+        4.8
+      ]
+    ],
+    "search": [
+      [
+        "FunctionCall",
+        337.9
+      ],
+      [
+        "RunTask",
+        112.7
+      ],
+      [
+        "V8.GC_MC_INCREMENTAL",
+        42.5
+      ],
+      [
+        "UpdateLayoutTree",
+        27.2
+      ],
+      [
+        "PrePaint",
+        18.7
+      ],
+      [
+        "Paint",
+        16.6
+      ],
+      [
+        "Layerize",
+        14.1
+      ],
+      [
+        "Layout",
+        12.2
+      ],
+      [
+        "V8.GC_MC_EVACUATE_COPY_PARALLEL",
+        8.4
+      ],
+      [
+        "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE",
+        6
+      ],
+      [
+        "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS",
+        4.9
+      ],
+      [
+        "V8.GC_SCAVENGER_SCAVENGE_PARALLEL",
+        4.5
+      ]
+    ],
+    "scroll": [
+      [
+        "UpdateLayoutTree",
+        29696.1
+      ],
+      [
+        "FunctionCall",
+        29226.4
+      ],
+      [
+        "RunTask",
+        17100.3
+      ],
+      [
+        "Layout",
+        14136
+      ],
+      [
+        "PrePaint",
+        10720.3
+      ],
+      [
+        "Paint",
+        10665.8
+      ],
+      [
+        "Layerize",
+        6224.5
+      ],
+      [
+        "V8.GC_SCAVENGER_SCAVENGE_PARALLEL",
+        1445.6
+      ],
+      [
+        "EventDispatch",
+        1026.5
+      ],
+      [
+        "FireAnimationFrame",
+        873.7
+      ],
+      [
+        "HitTest",
+        710.2
+      ],
+      [
+        "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING",
+        513.7
+      ]
+    ],
+    "tree": [
+      [
+        "FunctionCall",
+        46
+      ],
+      [
+        "Layout",
+        27.2
+      ],
+      [
+        "RunTask",
+        25.9
+      ],
+      [
+        "Layerize",
+        7.1
+      ],
+      [
+        "Paint",
+        4.4
+      ],
+      [
+        "PrePaint",
+        3.5
+      ],
+      [
+        "UpdateLayoutTree",
+        2.3
+      ],
+      [
+        "V8.GC_SCAVENGER_SCAVENGE_PARALLEL",
+        1.6
+      ],
+      [
+        "EventDispatch",
+        0.4
+      ],
+      [
+        "TimerFire",
+        0.4
+      ],
+      [
+        "Commit",
+        0.3
+      ],
+      [
+        "V8.GC_SCAVENGER_SCAVENGE_ROOTS",
+        0.2
+      ]
+    ],
+    "select": [
+      [
+        "FunctionCall",
+        517
+      ],
+      [
+        "RunTask",
+        395.9
+      ],
+      [
+        "Layerize",
+        193.7
+      ],
+      [
+        "Paint",
+        87.9
+      ],
+      [
+        "UpdateLayoutTree",
+        70.4
+      ],
+      [
+        "V8.GC_MC_INCREMENTAL",
+        40.7
+      ],
+      [
+        "Layout",
+        26.3
+      ],
+      [
+        "HitTest",
+        21.6
+      ],
+      [
+        "PrePaint",
+        19.7
+      ],
+      [
+        "Commit",
+        18.1
+      ],
+      [
+        "V8.GC_SCAVENGER_SCAVENGE_PARALLEL",
+        15.5
+      ],
+      [
+        "EventDispatch",
+        12.3
+      ]
+    ],
+    "realtime": [
+      [
+        "RunTask",
+        136.2
+      ],
+      [
+        "V8.GC_MC_INCREMENTAL",
+        67.9
+      ],
+      [
+        "V8.GC_SCAVENGER_SCAVENGE_PARALLEL",
+        9.8
+      ],
+      [
+        "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING",
+        3.6
+      ],
+      [
+        "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS",
+        3.2
+      ],
+      [
+        "V8.GC_MC_CLEAR_EXTERNAL_STRING_TABLE",
+        2.2
+      ],
+      [
+        "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK",
+        1.4
+      ],
+      [
+        "V8.GC_MC_CLEAR",
+        1.1
+      ],
+      [
+        "V8.GC_MARK_COMPACTOR",
+        1.1
+      ],
+      [
+        "V8.GC_MC_SWEEP_EXTERNAL_POINTER_TABLE",
+        0.8
+      ],
+      [
+        "Major concurrent marking rescheduled",
+        0.6
+      ],
+      [
+        "V8.GC_MC_CLEAR_WEAK_GLOBAL_HANDLES",
+        0.6
+      ]
+    ]
+  },
+  "topFunctions": {
+    "cold-start": {
+      "self": [
+        [
+          "(garbage collector)",
+          332.6
+        ],
+        [
+          "(anonymous) src/lib/cache/localSyncIndex.ts:163",
+          262.3
+        ],
+        [
+          "h.onsuccess src/lib/cache/vaultFileCache.ts:725",
+          209.8
+        ],
+        [
+          "(anonymous) src/lib/cache/vaultFileCache.ts:397",
+          186.7
+        ],
+        [
+          "callRpc src/test/fakeSupabase.ts:899",
+          184.2
+        ],
+        [
+          "file src/features/source/explorer/file-tree/hooks/useVaultTree.ts:194",
+          133
+        ],
+        [
+          "(anonymous) src/hooks/useLoadFiles.ts:164",
+          108.1
+        ],
+        [
+          "file src/features/source/browser/utils/filtering.ts:179",
+          87.7
+        ],
+        [
+          "mergeLocalFileWithServer src/hooks/useLoadFiles/mergeLocalFile.ts:168",
+          72.9
+        ],
+        [
+          "reconcileCheckoutProfile src/types/pdm.ts:537",
+          71.1
+        ],
+        [
+          "files src/stores/slices/filesSlice.ts:323",
+          65.4
+        ],
+        [
+          "classifyMovedFiles src/lib/commands/handlers/reconcileMovedPathsPreflight.ts:144",
+          61.5
+        ],
+        [
+          "Is.P.createElement node_modules/react/cjs/react.production.js:409",
+          59.7
+        ],
+        [
+          "(anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:255",
+          55
+        ],
+        [
+          "ancestorsOf src/lib/ghostDirectories.ts:32",
+          45.7
+        ],
+        [
+          "normalizePath src/lib/commands/handlers/reconcileMovedPathsPreflight.ts:89",
+          43.2
+        ],
+        [
+          "sanitizeCachedFile src/lib/cache/vaultFileCache.ts:129",
+          38.2
+        ],
+        [
+          "stampOf src/hooks/useLoadFiles/cachedHashValidity.ts:10",
+          36.3
+        ],
+        [
+          "classifyAdoptTargets src/lib/commands/handlers/adoptServerPathsPreflight.ts:160",
+          33.2
+        ],
+        [
+          "getUnassertedEmptyDirectories src/lib/ghostDirectories.ts:47",
+          30.6
+        ],
+        [
+          "reconcileCloudFiles src/hooks/useLoadFiles/cloudFileReconciliation.ts:92",
+          27.6
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          24.7
+        ],
+        [
+          "c.onsuccess src/lib/cache/localSyncIndex.ts:514",
+          19
+        ],
+        [
+          "classifyAgainstServerRow src/hooks/useLoadFiles/fileClassification.ts:69",
+          18.7
+        ],
+        [
+          "(anonymous) node_modules/zustand/esm/react.mjs:8",
+          17.2
+        ]
+      ],
+      "total": [
+        [
+          "performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:10681",
+          908.5
+        ],
+        [
+          "performUnitOfWork node_modules/react-dom/cjs/react-dom-client.production.js:11304",
+          858.7
+        ],
+        [
+          "beginWork node_modules/react-dom/cjs/react-dom-client.production.js:7392",
+          816.4
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          749.8
+        ],
+        [
+          "renderRootSync node_modules/react-dom/cjs/react-dom-client.production.js:11120",
+          697.8
+        ],
+        [
+          "workLoopSync node_modules/react-dom/cjs/react-dom-client.production.js:11181",
+          693.9
+        ],
+        [
+          "updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489",
+          670.1
+        ],
+        [
+          "performSyncWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:12084",
+          626.8
+        ],
+        [
+          "flushSyncWorkAcrossRoots_impl node_modules/react-dom/cjs/react-dom-client.production.js:11918",
+          626.8
+        ],
+        [
+          "processRootScheduleInMicrotask node_modules/react-dom/cjs/react-dom-client.production.js:11966",
+          619.1
+        ],
+        [
+          "(anonymous) node_modules/react-dom/cjs/react-dom-client.production.js:12089",
+          619.1
+        ],
+        [
+          "Is.P.useMemo node_modules/react/cjs/react.production.js:513",
+          488.3
+        ],
+        [
+          "updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162",
+          487.3
+        ],
+        [
+          "(anonymous) src/hooks/useLoadFiles.ts:164",
+          344.2
+        ],
+        [
+          "(garbage collector)",
+          332.6
+        ],
+        [
+          "performWorkUntilDeadline node_modules/scheduler/cjs/scheduler.production.js:121",
+          317.9
+        ],
+        [
+          "performWorkOnRootViaSchedulerTask node_modules/react-dom/cjs/react-dom-client.production.js:12065",
+          287.1
+        ],
+        [
+          "FileTree src/features/source/explorer/FileTree.tsx:82",
+          268
+        ],
+        [
+          "(anonymous) src/lib/cache/localSyncIndex.ts:163",
+          262.3
+        ],
+        [
+          "h.onsuccess src/lib/cache/vaultFileCache.ts:725",
+          231.5
+        ],
+        [
+          "(anonymous) src/lib/cache/vaultFileCache.ts:371",
+          219.2
+        ],
+        [
+          "useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120",
+          215.8
+        ],
+        [
+          "(anonymous) src/lib/cache/vaultFileCache.ts:397",
+          186.7
+        ],
+        [
+          "callRpc src/test/fakeSupabase.ts:899",
+          186.4
+        ],
+        [
+          "(anonymous) src/test/fakeSupabase.ts:547",
+          186.4
+        ]
+      ],
+      "app": [
+        [
+          "(anonymous) src/hooks/useLoadFiles.ts:164",
+          344.2
+        ],
+        [
+          "FileTree src/features/source/explorer/FileTree.tsx:82",
+          268
+        ],
+        [
+          "(anonymous) src/lib/cache/localSyncIndex.ts:163",
+          262.3
+        ],
+        [
+          "h.onsuccess src/lib/cache/vaultFileCache.ts:725",
+          231.5
+        ],
+        [
+          "(anonymous) src/lib/cache/vaultFileCache.ts:371",
+          219.2
+        ],
+        [
+          "useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120",
+          215.8
+        ],
+        [
+          "(anonymous) src/lib/cache/vaultFileCache.ts:397",
+          186.7
+        ],
+        [
+          "callRpc src/test/fakeSupabase.ts:899",
+          186.4
+        ],
+        [
+          "(anonymous) src/test/fakeSupabase.ts:547",
+          186.4
+        ],
+        [
+          "(anonymous) src/perf/app/lenientClient.ts:261",
+          186.4
+        ],
+        [
+          "ResolveMovedFilesDialog src/features/source/context-menu/dialogs/ResolveMovedFilesDialog.tsx:56",
+          165.3
+        ],
+        [
+          "runPostLoadBackgroundTasks src/hooks/useLoadFiles/backgroundTasks.ts:55",
+          151.5
+        ],
+        [
+          "(anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:154",
+          151.2
+        ],
+        [
+          "mapYielding src/hooks/useLoadFiles/mergeYield.ts:29",
+          144.7
+        ],
+        [
+          "localFile src/hooks/useLoadFiles.ts:682",
+          141.4
+        ],
+        [
+          "mergeLocalFileWithServer src/hooks/useLoadFiles/mergeLocalFile.ts:168",
+          136.7
+        ],
+        [
+          "file src/features/source/explorer/file-tree/hooks/useVaultTree.ts:194",
+          133
+        ],
+        [
+          "files src/stores/slices/filesSlice.ts:323",
+          122.5
+        ],
+        [
+          "FilePane src/features/source/browser/FilePane.tsx:117",
+          117.2
+        ],
+        [
+          "(anonymous) src/features/source/context-menu/dialogs/ResolveMovedFilesDialog.tsx:106",
+          111.8
+        ],
+        [
+          "classifyMovedFiles src/lib/commands/handlers/reconcileMovedPathsPreflight.ts:144",
+          107.7
+        ],
+        [
+          "(anonymous) src/features/source/browser/hooks/useSorting.ts:69",
+          95.5
+        ],
+        [
+          "useSorting src/features/source/browser/hooks/useSorting.ts:42",
+          95.5
+        ],
+        [
+          "getFolderChildren src/features/source/browser/utils/folderIndex.ts:98",
+          92.1
+        ],
+        [
+          "getFilesInFolder src/features/source/browser/utils/filtering.ts:175",
+          89.4
+        ]
+      ]
+    },
+    "search": {
+      "self": [
+        [
+          "put",
+          153.9
+        ],
+        [
+          "(garbage collector)",
+          139.2
+        ],
+        [
+          "getSearchScore src/features/source/browser/utils/filtering.ts:58",
+          54.2
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/buildVirtualRows.ts:322",
+          20.7
+        ],
+        [
+          "getFileStatus src/features/source/browser/hooks/useFileStatus.ts:130",
+          15.9
+        ],
+        [
+          "getFileProcessingOperation src/features/source/browser/utils/processingStatus.ts:7",
+          13.1
+        ],
+        [
+          "dispatchEventForPluginEventSystem node_modules/react-dom/cjs/react-dom-client.production.js:12408",
+          13.1
+        ],
+        [
+          "Is.P.createElement node_modules/react/cjs/react.production.js:409",
+          11
+        ],
+        [
+          "(anonymous) src/features/source/browser/FilePane.tsx:935",
+          8.8
+        ],
+        [
+          "buildVirtualRows src/features/source/browser/components/FileList/buildVirtualRows.ts:289",
+          8.8
+        ],
+        [
+          "(anonymous) src/lib/cache/localSyncIndex.ts:163",
+          6.5
+        ],
+        [
+          "(anonymous) src/features/source/browser/utils/paneReaders.ts:72",
+          6.4
+        ],
+        [
+          "file src/features/search/command-search/hooks/useLocalFileSearch.ts:34",
+          5.5
+        ],
+        [
+          "isValidFile src/features/source/browser/utils/filtering.ts:144",
+          4.9
+        ],
+        [
+          "shallow node_modules/zustand/esm/vanilla/shallow.mjs:33",
+          4.4
+        ],
+        [
+          "(anonymous) src/features/source/outputs/useFileOutputsLoader.ts:64",
+          4.1
+        ],
+        [
+          "(anonymous) node_modules/zustand/esm/vanilla/shallow.mjs:6",
+          3.9
+        ],
+        [
+          "bubbleProperties node_modules/react-dom/cjs/react-dom-client.production.js:7931",
+          3.8
+        ],
+        [
+          "present src/lib/metadata/overlay.ts:68",
+          3.8
+        ],
+        [
+          "updateProperties node_modules/react-dom/cjs/react-dom-client.production.js:13577",
+          3.7
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          3.7
+        ],
+        [
+          "listener node_modules/zustand/esm/vanilla.mjs:9",
+          3.4
+        ],
+        [
+          "completeWork node_modules/react-dom/cjs/react-dom-client.production.js:7955",
+          3.3
+        ],
+        [
+          "outputsToLoad src/features/source/outputs/outputRowModel.ts:383",
+          3.2
+        ],
+        [
+          "(anonymous) node_modules/lucide-react/dist/esm/Icon.js:13",
+          3.2
+        ]
+      ],
+      "total": [
+        [
+          "performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:10681",
+          263.8
+        ],
+        [
+          "performSyncWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:12084",
+          260.5
+        ],
+        [
+          "flushSyncWorkAcrossRoots_impl node_modules/react-dom/cjs/react-dom-client.production.js:11918",
+          260.5
+        ],
+        [
+          "processRootScheduleInMicrotask node_modules/react-dom/cjs/react-dom-client.production.js:11966",
+          260.5
+        ],
+        [
+          "(anonymous) node_modules/react-dom/cjs/react-dom-client.production.js:12089",
+          260.5
+        ],
+        [
+          "performUnitOfWork node_modules/react-dom/cjs/react-dom-client.production.js:11304",
+          234.9
+        ],
+        [
+          "workLoopSync node_modules/react-dom/cjs/react-dom-client.production.js:11181",
+          234.9
+        ],
+        [
+          "renderRootSync node_modules/react-dom/cjs/react-dom-client.production.js:11120",
+          234.9
+        ],
+        [
+          "beginWork node_modules/react-dom/cjs/react-dom-client.production.js:7392",
+          218.4
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          207.7
+        ],
+        [
+          "updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162",
+          166.7
+        ],
+        [
+          "Is.P.useMemo node_modules/react/cjs/react.production.js:513",
+          166.7
+        ],
+        [
+          "(anonymous) src/lib/cache/localSyncIndex.ts:163",
+          160.4
+        ],
+        [
+          "put",
+          153.9
+        ],
+        [
+          "(garbage collector)",
+          139.2
+        ],
+        [
+          "updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489",
+          119.5
+        ],
+        [
+          "updateForwardRef node_modules/react-dom/cjs/react-dom-client.production.js:6126",
+          90.5
+        ],
+        [
+          "FilePane src/features/source/browser/FilePane.tsx:117",
+          87.8
+        ],
+        [
+          "(anonymous) src/features/source/browser/hooks/useSorting.ts:69",
+          74.9
+        ],
+        [
+          "useSorting src/features/source/browser/hooks/useSorting.ts:42",
+          74.9
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/FileListBody.tsx:141",
+          73.5
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/FileListBody.tsx:281",
+          71.5
+        ],
+        [
+          "buildVirtualRows src/features/source/browser/components/FileList/buildVirtualRows.ts:289",
+          70.4
+        ],
+        [
+          "getSearchScore src/features/source/browser/utils/filtering.ts:58",
+          61.8
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/buildVirtualRows.ts:322",
+          61.7
+        ]
+      ],
+      "app": [
+        [
+          "(anonymous) src/lib/cache/localSyncIndex.ts:163",
+          160.4
+        ],
+        [
+          "FilePane src/features/source/browser/FilePane.tsx:117",
+          87.8
+        ],
+        [
+          "(anonymous) src/features/source/browser/hooks/useSorting.ts:69",
+          74.9
+        ],
+        [
+          "useSorting src/features/source/browser/hooks/useSorting.ts:42",
+          74.9
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/FileListBody.tsx:141",
+          73.5
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/FileListBody.tsx:281",
+          71.5
+        ],
+        [
+          "buildVirtualRows src/features/source/browser/components/FileList/buildVirtualRows.ts:289",
+          70.4
+        ],
+        [
+          "getSearchScore src/features/source/browser/utils/filtering.ts:58",
+          61.8
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/buildVirtualRows.ts:322",
+          61.7
+        ],
+        [
+          "sortByRelevance src/features/source/browser/utils/sorting.ts:112",
+          39.4
+        ],
+        [
+          "file src/features/source/browser/hooks/useSorting.ts:95",
+          37.6
+        ],
+        [
+          "(anonymous) src/features/source/browser/utils/sorting.ts:116",
+          37.6
+        ],
+        [
+          "filterBySearch src/features/source/browser/utils/filtering.ts:224",
+          28.9
+        ],
+        [
+          "file src/features/source/browser/utils/filtering.ts:229",
+          27.9
+        ],
+        [
+          "matchesSearch src/features/source/browser/utils/filtering.ts:137",
+          27.3
+        ],
+        [
+          "(anonymous) src/features/source/browser/utils/paneReaders.ts:72",
+          19.6
+        ],
+        [
+          "getFileStatus src/features/source/browser/hooks/useFileStatus.ts:130",
+          15.9
+        ],
+        [
+          "getFileProcessingOperation src/features/source/browser/utils/processingStatus.ts:7",
+          13.1
+        ],
+        [
+          "(anonymous) src/stores/pdmStore.ts:187",
+          12.8
+        ],
+        [
+          "(anonymous) src/features/source/browser/FilePane.tsx:935",
+          11.8
+        ],
+        [
+          "(anonymous) src/features/source/outputs/useFileOutputsLoader.ts:64",
+          9.5
+        ],
+        [
+          "CommandSearch src/features/search/command-search/CommandSearch.tsx:23",
+          7.1
+        ],
+        [
+          "f src/features/source/browser/utils/filtering.ts:164",
+          6.6
+        ],
+        [
+          "filterValidFiles src/features/source/browser/utils/filtering.ts:158",
+          6.6
+        ],
+        [
+          "(anonymous) src/features/search/command-search/hooks/useLocalFileSearch.ts:23",
+          6.1
+        ]
+      ]
+    },
+    "scroll": {
+      "self": [
+        [
+          "scrollFileList src/perf/app/control.ts:139",
+          35792.1
+        ],
+        [
+          "(garbage collector)",
+          3674.6
+        ],
+        [
+          "removeChild",
+          3056.9
+        ],
+        [
+          "setAttribute",
+          3010.1
+        ],
+        [
+          "put",
+          1164.4
+        ],
+        [
+          "appendChild",
+          1112.3
+        ],
+        [
+          "(anonymous) node_modules/react-dom/cjs/react-dom-client.production.js:5588",
+          1089.3
+        ],
+        [
+          "createElementNS",
+          812.8
+        ],
+        [
+          "completeWork node_modules/react-dom/cjs/react-dom-client.production.js:7955",
+          792.8
+        ],
+        [
+          "commitHookEffectListUnmount node_modules/react-dom/cjs/react-dom-client.production.js:8593",
+          704.4
+        ],
+        [
+          "detachDeletedInstance node_modules/react-dom/cjs/react-dom-client.production.js:852",
+          704.1
+        ],
+        [
+          "setProp node_modules/react-dom/cjs/react-dom-client.production.js:12957",
+          684.4
+        ],
+        [
+          "set File",
+          611.8
+        ],
+        [
+          "set webkitSpeechRecognitionEvent",
+          606.3
+        ],
+        [
+          "createElement",
+          484.2
+        ],
+        [
+          "get",
+          472.2
+        ],
+        [
+          "Is.P.createElement node_modules/react/cjs/react.production.js:409",
+          438.2
+        ],
+        [
+          "setValueForStyle node_modules/react-dom/cjs/react-dom-client.production.js:1273",
+          399.9
+        ],
+        [
+          "(anonymous) node_modules/lucide-react/dist/esm/Icon.js:13",
+          397.9
+        ],
+        [
+          "setInitialProperties node_modules/react-dom/cjs/react-dom-client.production.js:13346",
+          369.7
+        ],
+        [
+          "o ECOModal-CZsUB05X.js:1",
+          365.6
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          361.3
+        ],
+        [
+          "(anonymous) node_modules/react-dom/cjs/react-dom-client.production.js:5564",
+          322.5
+        ],
+        [
+          "setValueForAttribute node_modules/react-dom/cjs/react-dom-client.production.js:950",
+          282.4
+        ],
+        [
+          "format node_modules/date-fns/format.mjs:331",
+          269.8
+        ]
+      ],
+      "total": [
+        [
+          "scrollFileList src/perf/app/control.ts:139",
+          35855.2
+        ],
+        [
+          "performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:10681",
+          25444.9
+        ],
+        [
+          "(anonymous) node_modules/@tanstack/virtual-core/dist/esm/index.js:88",
+          25368
+        ],
+        [
+          "(anonymous) node_modules/@tanstack/virtual-core/dist/esm/index.js:327",
+          25297.9
+        ],
+        [
+          "memoizedFunction node_modules/@tanstack/virtual-core/dist/esm/utils.js:5",
+          25292.8
+        ],
+        [
+          "isScrolling node_modules/@tanstack/virtual-core/dist/esm/index.js:277",
+          25238
+        ],
+        [
+          "sync node_modules/@tanstack/virtual-core/dist/esm/index.js:264",
+          25237
+        ],
+        [
+          "(anonymous) node_modules/@tanstack/react-virtual/dist/esm/index.js:13",
+          25228
+        ],
+        [
+          "Mme.wa.flushSync node_modules/react-dom/cjs/react-dom.production.js:79",
+          25222.1
+        ],
+        [
+          "flushSyncWorkAcrossRoots_impl node_modules/react-dom/cjs/react-dom-client.production.js:11918",
+          25213.5
+        ],
+        [
+          "performSyncWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:12084",
+          25207.1
+        ],
+        [
+          "flushSyncWork$1 node_modules/react-dom/cjs/react-dom-client.production.js:10987",
+          25205.7
+        ],
+        [
+          "flushSyncWork node_modules/react-dom/cjs/react-dom-client.production.js:14359",
+          25205.7
+        ],
+        [
+          "renderRootSync node_modules/react-dom/cjs/react-dom-client.production.js:11120",
+          19032.4
+        ],
+        [
+          "workLoopSync node_modules/react-dom/cjs/react-dom-client.production.js:11181",
+          18964
+        ],
+        [
+          "performUnitOfWork node_modules/react-dom/cjs/react-dom-client.production.js:11304",
+          18935.7
+        ],
+        [
+          "completeUnitOfWork node_modules/react-dom/cjs/react-dom-client.production.js:11405",
+          9468.3
+        ],
+        [
+          "beginWork node_modules/react-dom/cjs/react-dom-client.production.js:7392",
+          9300.8
+        ],
+        [
+          "completeWork node_modules/react-dom/cjs/react-dom-client.production.js:7955",
+          9204.7
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          8031.2
+        ],
+        [
+          "commitRootWhenReady node_modules/react-dom/cjs/react-dom-client.production.js:10848",
+          6411.4
+        ],
+        [
+          "commitRoot node_modules/react-dom/cjs/react-dom-client.production.js:11457",
+          6410.4
+        ],
+        [
+          "updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489",
+          6144.7
+        ],
+        [
+          "setInitialProperties node_modules/react-dom/cjs/react-dom-client.production.js:13346",
+          5609.3
+        ],
+        [
+          "setProp node_modules/react-dom/cjs/react-dom-client.production.js:12957",
+          5031.4
+        ]
+      ],
+      "app": [
+        [
+          "scrollFileList src/perf/app/control.ts:139",
+          35855.2
+        ],
+        [
+          "NameCell src/features/source/browser/components/FileList/cells/NameCell.tsx:43",
+          1000.1
+        ],
+        [
+          "u.onsuccess src/lib/cache/localSyncIndex.ts:772",
+          994.2
+        ],
+        [
+          "(anonymous) src/lib/cache/localSyncIndex.ts:733",
+          925.4
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/cells/OutputsCell.tsx:86",
+          797.3
+        ],
+        [
+          "VersionHistoryDropdown src/features/source/browser/components/FileList/cells/VersionHistoryDropdown.tsx:67",
+          768.1
+        ],
+        [
+          "MetadataWriteStateMarker src/components/MetadataWriteStateMarker.tsx:76",
+          635
+        ],
+        [
+          "ItemNumberCell src/features/source/browser/components/FileList/cells/ItemNumberCell.tsx:25",
+          594.9
+        ],
+        [
+          "(anonymous) src/components/shared/FileItem/FileItemComponents.tsx:55",
+          568.4
+        ],
+        [
+          "ModifiedTimeCell src/features/source/browser/components/FileList/cells/ModifiedTimeCell.tsx:7",
+          552.2
+        ],
+        [
+          "updateInodes src/lib/cache/localSyncIndex.ts:719",
+          530.3
+        ],
+        [
+          "resolve src/lib/cache/localSyncIndex.ts:726",
+          528.2
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/FileListBody.tsx:141",
+          462.7
+        ],
+        [
+          "(anonymous) src/lib/cache/localSyncIndex.ts:163",
+          393.3
+        ],
+        [
+          "(anonymous) src/components/shared/FileItem/FileItemComponents.tsx:56",
+          345.7
+        ],
+        [
+          "buildThumbnailUrl src/lib/thumbnailUrl.ts:84",
+          341
+        ],
+        [
+          "useHiddenFolders src/hooks/useHiddenFolders.ts:35",
+          332.3
+        ],
+        [
+          "RevisionCell src/features/source/browser/components/FileList/cells/RevisionCell.tsx:23",
+          256.2
+        ],
+        [
+          "useOfficialExtensionInstalled src/hooks/useOfficialExtensionInstalled.ts:20",
+          197.6
+        ],
+        [
+          "DescriptionCell src/features/source/browser/components/FileList/cells/DescriptionCell.tsx:22",
+          195.7
+        ],
+        [
+          "virtualRow src/features/source/browser/components/FileList/FileListBody.tsx:803",
+          184.3
+        ],
+        [
+          "row src/features/source/browser/components/FileList/FileListBody.tsx:481",
+          178
+        ],
+        [
+          "(anonymous) src/stores/pdmStore.ts:187",
+          157.9
+        ],
+        [
+          "useRetryableImage src/hooks/useRetryableImage.ts:27",
+          117.1
+        ],
+        [
+          "l.onsuccess src/lib/cache/localSyncIndex.ts:742",
+          102.2
+        ]
+      ]
+    },
+    "tree": {
+      "self": [
+        [
+          "(anonymous) node_modules/zustand/esm/react.mjs:8",
+          5.6
+        ],
+        [
+          "path src/stores/slices/filesSlice.ts:1396",
+          4
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:873",
+          3.8
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          3.5
+        ],
+        [
+          "(garbage collector)",
+          3.2
+        ],
+        [
+          "setAttribute",
+          2.7
+        ],
+        [
+          "(anonymous) node_modules/lucide-react/dist/esm/shared/src/utils.js:9",
+          2.1
+        ],
+        [
+          "createElementNS",
+          2.1
+        ],
+        [
+          "removeChild",
+          2.1
+        ],
+        [
+          "PinnedFoldersSection src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:45",
+          2
+        ],
+        [
+          "setValueForKnownAttribute node_modules/react-dom/cjs/react-dom-client.production.js:970",
+          1.7
+        ],
+        [
+          "f src/features/source/explorer/FileTree.tsx:910",
+          1.3
+        ],
+        [
+          "f src/features/source/explorer/FileTree.tsx:879",
+          1.2
+        ],
+        [
+          "updateSyncExternalStore node_modules/react-dom/cjs/react-dom-client.production.js:4685",
+          1.2
+        ],
+        [
+          "commitHostUpdate node_modules/react-dom/cjs/react-dom-client.production.js:8725",
+          1.2
+        ],
+        [
+          "setProp node_modules/react-dom/cjs/react-dom-client.production.js:12957",
+          1.1
+        ],
+        [
+          "(anonymous)",
+          1.1
+        ],
+        [
+          "commitHookEffectListUnmount node_modules/react-dom/cjs/react-dom-client.production.js:8593",
+          1.1
+        ],
+        [
+          "Is.P.createElement node_modules/react/cjs/react.production.js:409",
+          1.1
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:89",
+          1.1
+        ],
+        [
+          "reconcileChildFibersImpl node_modules/react-dom/cjs/react-dom-client.production.js:3793",
+          1
+        ],
+        [
+          "completeWork node_modules/react-dom/cjs/react-dom-client.production.js:7955",
+          1
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:99",
+          1
+        ],
+        [
+          "f src/features/source/explorer/FileTree.tsx:902",
+          1
+        ],
+        [
+          "(anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:527",
+          1
+        ]
+      ],
+      "total": [
+        [
+          "performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:10681",
+          40.4
+        ],
+        [
+          "performSyncWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:12084",
+          40.4
+        ],
+        [
+          "flushSyncWorkAcrossRoots_impl node_modules/react-dom/cjs/react-dom-client.production.js:11918",
+          40.4
+        ],
+        [
+          "processRootScheduleInMicrotask node_modules/react-dom/cjs/react-dom-client.production.js:11966",
+          40.4
+        ],
+        [
+          "(anonymous) node_modules/react-dom/cjs/react-dom-client.production.js:12089",
+          40.4
+        ],
+        [
+          "performUnitOfWork node_modules/react-dom/cjs/react-dom-client.production.js:11304",
+          36.1
+        ],
+        [
+          "workLoopSync node_modules/react-dom/cjs/react-dom-client.production.js:11181",
+          36.1
+        ],
+        [
+          "renderRootSync node_modules/react-dom/cjs/react-dom-client.production.js:11120",
+          36.1
+        ],
+        [
+          "beginWork node_modules/react-dom/cjs/react-dom-client.production.js:7392",
+          27.3
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          25.6
+        ],
+        [
+          "updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489",
+          21.6
+        ],
+        [
+          "(anonymous)",
+          11.3
+        ],
+        [
+          "path src/stores/slices/filesSlice.ts:1396",
+          10.2
+        ],
+        [
+          "expandFolders src/perf/app/control.ts:175",
+          10.2
+        ],
+        [
+          "evaluate",
+          10.2
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:873",
+          9.4
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:1302",
+          9.4
+        ],
+        [
+          "FileTree src/features/source/explorer/FileTree.tsx:82",
+          9.4
+        ],
+        [
+          "completeWork node_modules/react-dom/cjs/react-dom-client.production.js:7955",
+          8.8
+        ],
+        [
+          "completeUnitOfWork node_modules/react-dom/cjs/react-dom-client.production.js:11405",
+          8.8
+        ],
+        [
+          "listener node_modules/zustand/esm/vanilla.mjs:9",
+          6.2
+        ],
+        [
+          "(anonymous) node_modules/zustand/esm/vanilla.mjs:4",
+          6.2
+        ],
+        [
+          "(anonymous) node_modules/zustand/esm/middleware.mjs:367",
+          6.2
+        ],
+        [
+          "(anonymous) src/stores/pdmStore.ts:187",
+          6.2
+        ],
+        [
+          "setProp node_modules/react-dom/cjs/react-dom-client.production.js:12957",
+          5.7
+        ]
+      ],
+      "app": [
+        [
+          "path src/stores/slices/filesSlice.ts:1396",
+          10.2
+        ],
+        [
+          "expandFolders src/perf/app/control.ts:175",
+          10.2
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:873",
+          9.4
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:1302",
+          9.4
+        ],
+        [
+          "FileTree src/features/source/explorer/FileTree.tsx:82",
+          9.4
+        ],
+        [
+          "(anonymous) src/stores/pdmStore.ts:187",
+          6.2
+        ],
+        [
+          "PinnedFoldersSection src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:45",
+          5
+        ],
+        [
+          "f src/features/source/explorer/FileTree.tsx:910",
+          1.3
+        ],
+        [
+          "f src/features/source/explorer/FileTree.tsx:879",
+          1.2
+        ],
+        [
+          "RevisionCell src/features/source/browser/components/FileList/cells/RevisionCell.tsx:23",
+          1.2
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:89",
+          1.1
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:99",
+          1
+        ],
+        [
+          "f src/features/source/explorer/FileTree.tsx:902",
+          1
+        ],
+        [
+          "(anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:527",
+          1
+        ],
+        [
+          "f src/features/source/explorer/FileTree.tsx:883",
+          1
+        ],
+        [
+          "f src/features/source/explorer/FileTree.tsx:885",
+          1
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:92",
+          1
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/FileListBody.tsx:141",
+          0.7
+        ],
+        [
+          "FolderActionButtons src/features/source/explorer/file-tree/TreeItemActions.tsx:452",
+          0.6
+        ],
+        [
+          "(anonymous) src/components/shared/FileItem/FileItemComponents.tsx:55",
+          0.4
+        ],
+        [
+          "(anonymous) src/components/shared/InlineActions/InlineActionButtons.tsx:860",
+          0.3
+        ],
+        [
+          "(anonymous) src/components/shared/InlineActions/InlineActionButtons.tsx:50",
+          0.1
+        ]
+      ]
+    },
+    "select": {
+      "self": [
+        [
+          "(garbage collector)",
+          168.3
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:873",
+          22.4
+        ],
+        [
+          "PinnedFoldersSection src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:45",
+          20.9
+        ],
+        [
+          "Is.P.createElement node_modules/react/cjs/react.production.js:409",
+          19.4
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:89",
+          18.4
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:108",
+          18.2
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:99",
+          17.5
+        ],
+        [
+          "f src/stores/slices/filesSlice.ts:2369",
+          16.7
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:92",
+          16.4
+        ],
+        [
+          "f src/features/source/browser/hooks/useFileOperations.ts:170",
+          14.6
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:115",
+          14.3
+        ],
+        [
+          "f src/features/source/browser/hooks/useFileOperations.ts:127",
+          13.5
+        ],
+        [
+          "getSelectionCategories src/lib/fileOperations/selection.ts:7",
+          13.5
+        ],
+        [
+          "f src/features/source/browser/hooks/useFileOperations.ts:154",
+          13.1
+        ],
+        [
+          "f src/features/source/browser/hooks/useFileOperations.ts:162",
+          12.9
+        ],
+        [
+          "completeWork node_modules/react-dom/cjs/react-dom-client.production.js:7955",
+          11.5
+        ],
+        [
+          "f src/features/source/browser/hooks/useFileOperations.ts:143",
+          10.7
+        ],
+        [
+          "f src/features/source/browser/hooks/useFileOperations.ts:186",
+          10.1
+        ],
+        [
+          "set File",
+          10
+        ],
+        [
+          "query",
+          9.9
+        ],
+        [
+          "(anonymous) node_modules/zustand/esm/vanilla/shallow.mjs:6",
+          9.4
+        ],
+        [
+          "setProp node_modules/react-dom/cjs/react-dom-client.production.js:12957",
+          8.6
+        ],
+        [
+          "(anonymous) src/hooks/useSelectionCategories.ts:17",
+          7.4
+        ],
+        [
+          "f src/features/source/explorer/FileTree.tsx:910",
+          7
+        ],
+        [
+          "elementsFromPoint",
+          6.8
+        ]
+      ],
+      "total": [
+        [
+          "performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:10681",
+          447.4
+        ],
+        [
+          "performSyncWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:12084",
+          409.4
+        ],
+        [
+          "flushSyncWorkAcrossRoots_impl node_modules/react-dom/cjs/react-dom-client.production.js:11918",
+          409.4
+        ],
+        [
+          "performUnitOfWork node_modules/react-dom/cjs/react-dom-client.production.js:11304",
+          407.8
+        ],
+        [
+          "workLoopSync node_modules/react-dom/cjs/react-dom-client.production.js:11181",
+          407.8
+        ],
+        [
+          "renderRootSync node_modules/react-dom/cjs/react-dom-client.production.js:11120",
+          407.8
+        ],
+        [
+          "processRootScheduleInMicrotask node_modules/react-dom/cjs/react-dom-client.production.js:11966",
+          407.1
+        ],
+        [
+          "(anonymous) node_modules/react-dom/cjs/react-dom-client.production.js:12089",
+          407.1
+        ],
+        [
+          "beginWork node_modules/react-dom/cjs/react-dom-client.production.js:7392",
+          387.9
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          367.2
+        ],
+        [
+          "updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489",
+          340.1
+        ],
+        [
+          "(garbage collector)",
+          168.3
+        ],
+        [
+          "Is.P.useMemo node_modules/react/cjs/react.production.js:513",
+          108.5
+        ],
+        [
+          "updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162",
+          108.1
+        ],
+        [
+          "PinnedFoldersSection src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:45",
+          105.8
+        ],
+        [
+          "FilePane src/features/source/browser/FilePane.tsx:117",
+          102.9
+        ],
+        [
+          "useFileOperations src/features/source/browser/hooks/useFileOperations.ts:91",
+          86.2
+        ],
+        [
+          "FileTree src/features/source/explorer/FileTree.tsx:82",
+          66.1
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:1302",
+          50.6
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:873",
+          48.9
+        ],
+        [
+          "commitRoot node_modules/react-dom/cjs/react-dom-client.production.js:11457",
+          39.6
+        ],
+        [
+          "commitRootWhenReady node_modules/react-dom/cjs/react-dom-client.production.js:10848",
+          39.6
+        ],
+        [
+          "performWorkUntilDeadline node_modules/scheduler/cjs/scheduler.production.js:121",
+          39.1
+        ],
+        [
+          "performWorkOnRootViaSchedulerTask node_modules/react-dom/cjs/react-dom-client.production.js:12065",
+          38.1
+        ],
+        [
+          "(anonymous)",
+          34.1
+        ]
+      ],
+      "app": [
+        [
+          "PinnedFoldersSection src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:45",
+          105.8
+        ],
+        [
+          "FilePane src/features/source/browser/FilePane.tsx:117",
+          102.9
+        ],
+        [
+          "useFileOperations src/features/source/browser/hooks/useFileOperations.ts:91",
+          86.2
+        ],
+        [
+          "FileTree src/features/source/explorer/FileTree.tsx:82",
+          66.1
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:1302",
+          50.6
+        ],
+        [
+          "vault src/features/source/explorer/FileTree.tsx:873",
+          48.9
+        ],
+        [
+          "(anonymous) src/stores/pdmStore.ts:187",
+          21.2
+        ],
+        [
+          "(anonymous) src/hooks/useSelectionCategories.ts:17",
+          20.9
+        ],
+        [
+          "useSelectionCategories src/hooks/useSelectionCategories.ts:11",
+          20.9
+        ],
+        [
+          "(anonymous) src/stores/slices/filesSlice.ts:2367",
+          19.7
+        ],
+        [
+          "DetailsPanel src/features/source/details/DetailsPanel.tsx:137",
+          19.7
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:89",
+          18.4
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:108",
+          18.2
+        ],
+        [
+          "(anonymous) src/features/source/browser/FilePane.tsx:988",
+          18.1
+        ],
+        [
+          "(anonymous) src/hooks/useStableCallback.ts:24",
+          18.1
+        ],
+        [
+          "e src/features/source/browser/components/FileList/FileListBody.tsx:505",
+          18.1
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:99",
+          17.5
+        ],
+        [
+          "(anonymous) src/features/source/browser/hooks/useFileSelection.ts:77",
+          17.1
+        ],
+        [
+          "f src/stores/slices/filesSlice.ts:2369",
+          16.7
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:92",
+          16.4
+        ],
+        [
+          "(anonymous) src/features/source/browser/hooks/useFileOperations.ts:159",
+          16
+        ],
+        [
+          "(anonymous) src/features/source/browser/hooks/useFileOperations.ts:124",
+          15.8
+        ],
+        [
+          "(anonymous) src/features/source/browser/hooks/useFileOperations.ts:167",
+          14.8
+        ],
+        [
+          "f src/features/source/browser/hooks/useFileOperations.ts:170",
+          14.6
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:115",
+          14.3
+        ]
+      ]
+    },
+    "realtime": {
+      "self": [
+        [
+          "(garbage collector)",
+          108.2
+        ],
+        [
+          "emitRealtime src/test/fakeSupabase.ts:602",
+          67.5
+        ],
+        [
+          "file src/features/source/explorer/file-tree/hooks/useVaultTree.ts:194",
+          53.8
+        ],
+        [
+          "file src/features/source/browser/utils/filtering.ts:179",
+          45.1
+        ],
+        [
+          "normalizePath src/lib/commands/handlers/reconcileMovedPathsPreflight.ts:89",
+          29.6
+        ],
+        [
+          "classifyMovedFiles src/lib/commands/handlers/reconcileMovedPathsPreflight.ts:144",
+          29.2
+        ],
+        [
+          "structuredClone",
+          15.1
+        ],
+        [
+          "classifyAdoptTargets src/lib/commands/handlers/adoptServerPathsPreflight.ts:160",
+          13.9
+        ],
+        [
+          "(anonymous) src/features/source/browser/components/FileList/cells/NameCell.tsx:563",
+          12.1
+        ],
+        [
+          "normalizePath src/lib/commands/handlers/adoptServerPathsPreflight.ts:99",
+          10.8
+        ],
+        [
+          "realtimeBurst src/perf/app/control.ts:187",
+          8.4
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:89",
+          6.1
+        ],
+        [
+          "applyServerPdmUpdates src/stores/serverPdmUpdate.ts:107",
+          6
+        ],
+        [
+          "clearTimeout",
+          5.7
+        ],
+        [
+          "f src/features/source/explorer/file-tree/hooks/useVaultTree.ts:165",
+          5.6
+        ],
+        [
+          "isoNow src/test/fakeSupabase.ts:656",
+          5.5
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:99",
+          5.5
+        ],
+        [
+          "f src/features/source/browser/hooks/useFileOperations.ts:127",
+          5.4
+        ],
+        [
+          "ids src/hooks/useRealtimeSubscriptions.ts:352",
+          4.9
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:92",
+          4.3
+        ],
+        [
+          "f src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:115",
+          4.3
+        ],
+        [
+          "getSelectionCategories src/lib/fileOperations/selection.ts:7",
+          4
+        ],
+        [
+          "f src/features/source/browser/hooks/useFileOperations.ts:162",
+          3.9
+        ],
+        [
+          "(anonymous) src/hooks/useRealtimeSubscriptions.ts:989",
+          3.9
+        ],
+        [
+          "f src/stores/serverPdmUpdate.ts:117",
+          3.7
+        ]
+      ],
+      "total": [
+        [
+          "performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:10681",
+          289.6
+        ],
+        [
+          "performSyncWorkOnRoot node_modules/react-dom/cjs/react-dom-client.production.js:12084",
+          289.6
+        ],
+        [
+          "flushSyncWorkAcrossRoots_impl node_modules/react-dom/cjs/react-dom-client.production.js:11918",
+          289.6
+        ],
+        [
+          "processRootScheduleInMicrotask node_modules/react-dom/cjs/react-dom-client.production.js:11966",
+          289.6
+        ],
+        [
+          "(anonymous) node_modules/react-dom/cjs/react-dom-client.production.js:12089",
+          289.6
+        ],
+        [
+          "beginWork node_modules/react-dom/cjs/react-dom-client.production.js:7392",
+          286.2
+        ],
+        [
+          "performUnitOfWork node_modules/react-dom/cjs/react-dom-client.production.js:11304",
+          286.2
+        ],
+        [
+          "workLoopSync node_modules/react-dom/cjs/react-dom-client.production.js:11181",
+          286.2
+        ],
+        [
+          "renderRootSync node_modules/react-dom/cjs/react-dom-client.production.js:11120",
+          286.2
+        ],
+        [
+          "renderWithHooks node_modules/react-dom/cjs/react-dom-client.production.js:4333",
+          286.1
+        ],
+        [
+          "updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.production.js:6489",
+          283
+        ],
+        [
+          "updateMemo node_modules/react-dom/cjs/react-dom-client.production.js:5162",
+          230.1
+        ],
+        [
+          "Is.P.useMemo node_modules/react/cjs/react.production.js:513",
+          230.1
+        ],
+        [
+          "realtimeBurst src/perf/app/control.ts:187",
+          115.4
+        ],
+        [
+          "(anonymous)",
+          115.4
+        ],
+        [
+          "evaluate",
+          115.4
+        ],
+        [
+          "(garbage collector)",
+          108.2
+        ],
+        [
+          "emitRealtime src/test/fakeSupabase.ts:602",
+          107
+        ],
+        [
+          "ResolveMovedFilesDialog src/features/source/context-menu/dialogs/ResolveMovedFilesDialog.tsx:56",
+          87.7
+        ],
+        [
+          "FilePane src/features/source/browser/FilePane.tsx:117",
+          76.9
+        ],
+        [
+          "FileTree src/features/source/explorer/FileTree.tsx:82",
+          76.6
+        ],
+        [
+          "useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120",
+          61.6
+        ],
+        [
+          "(anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:154",
+          60.6
+        ],
+        [
+          "(anonymous) src/features/source/context-menu/dialogs/ResolveMovedFilesDialog.tsx:106",
+          60.5
+        ],
+        [
+          "classifyMovedFiles src/lib/commands/handlers/reconcileMovedPathsPreflight.ts:144",
+          59.4
+        ]
+      ],
+      "app": [
+        [
+          "realtimeBurst src/perf/app/control.ts:187",
+          115.4
+        ],
+        [
+          "emitRealtime src/test/fakeSupabase.ts:602",
+          107
+        ],
+        [
+          "ResolveMovedFilesDialog src/features/source/context-menu/dialogs/ResolveMovedFilesDialog.tsx:56",
+          87.7
+        ],
+        [
+          "FilePane src/features/source/browser/FilePane.tsx:117",
+          76.9
+        ],
+        [
+          "FileTree src/features/source/explorer/FileTree.tsx:82",
+          76.6
+        ],
+        [
+          "useVaultTree src/features/source/explorer/file-tree/hooks/useVaultTree.ts:120",
+          61.6
+        ],
+        [
+          "(anonymous) src/features/source/explorer/file-tree/hooks/useVaultTree.ts:154",
+          60.6
+        ],
+        [
+          "(anonymous) src/features/source/context-menu/dialogs/ResolveMovedFilesDialog.tsx:106",
+          60.5
+        ],
+        [
+          "classifyMovedFiles src/lib/commands/handlers/reconcileMovedPathsPreflight.ts:144",
+          59.4
+        ],
+        [
+          "file src/features/source/explorer/file-tree/hooks/useVaultTree.ts:194",
+          53.8
+        ],
+        [
+          "getFolderChildren src/features/source/browser/utils/folderIndex.ts:98",
+          48.3
+        ],
+        [
+          "(anonymous) src/features/source/browser/hooks/useSorting.ts:69",
+          48.3
+        ],
+        [
+          "useSorting src/features/source/browser/hooks/useSorting.ts:42",
+          48.3
+        ],
+        [
+          "getFilesInFolder src/features/source/browser/utils/filtering.ts:175",
+          46.2
+        ],
+        [
+          "file src/features/source/browser/utils/filtering.ts:179",
+          45.1
+        ],
+        [
+          "normalizePath src/lib/commands/handlers/reconcileMovedPathsPreflight.ts:89",
+          29.6
+        ],
+        [
+          "useFileOperations src/features/source/browser/hooks/useFileOperations.ts:91",
+          26
+        ],
+        [
+          "classifyAdoptTargets src/lib/commands/handlers/adoptServerPathsPreflight.ts:160",
+          25.4
+        ],
+        [
+          "(anonymous) src/features/source/context-menu/dialogs/ResolveMovedFilesDialog.tsx:110",
+          25.4
+        ],
+        [
+          "PinnedFoldersSection src/features/source/explorer/file-tree/PinnedFoldersSection.tsx:45",
+          25.3
+        ],
+        [
+          "ids src/hooks/useRealtimeSubscriptions.ts:352",
+          19.6
+        ],
+        [
+          "(anonymous) src/lib/trailingBatcher.ts:58",
+          19.6
+        ],
+        [
+          "deliver src/test/fakeSupabase.ts:472",
+          18.9
+        ],
+        [
+          "(anonymous) src/hooks/useRealtimeSubscriptions.ts:989",
+          18.3
+        ],
+        [
+          "payload src/lib/realtime.ts:184",
+          18.3
+        ]
+      ]
+    }
+  },
+  "unmodelled": [
+    [
+      "rpc(backup_get_status): rpc 'backup_get_status' called but no handler is registered",
+      45
+    ],
+    [
+      "rpc(org_get_google_drive_settings): rpc 'org_get_google_drive_settings' called but no handler is registered",
+      41
+    ],
+    [
+      "rpc(user_update_last_online): rpc 'user_update_last_online' called but no handler is registered",
+      9
+    ],
+    [
+      "from(user_session).select: select('\n      user_id,\n      machine_name,\n      platform,\n      last_seen_at,\n      app_user!inner (\n        email,\n        full_name,\n        avatar_url,\n        custom_avatar_url,\n        role\n      )\n    '): this embedded select shape is not modelled",
+      4
+    ],
+    [
+      "electron.getAppVersion",
+      2
+    ],
+    [
+      "electron.prewarmThumbnails.call",
+      2
+    ],
+    [
+      "electron.reviewDecisions.setPending",
+      1
+    ],
+    [
+      "electron.reviewDecisions.onFlushRequest",
+      1
+    ],
+    [
+      "electron.getUpdateStatus",
+      1
+    ],
+    [
+      "electron.extensions.nativePrune.call",
+      1
+    ],
+    [
+      "rpc(review_count_badge): rpc 'review_count_badge' called but no handler is registered",
+      1
+    ],
+    [
+      "rpc(module_list_denied): rpc 'module_list_denied' called but no handler is registered",
+      1
+    ],
+    [
+      "rpc(client_min_version): rpc 'client_min_version' called but no handler is registered",
+      1
+    ],
+    [
+      "from(inspection_report).select: inspection_report.supersedes_report_id: no such column in src/types/supabase.ts",
+      1
+    ],
+    [
+      "electron.checkEDrawingsInstalled",
+      1
+    ]
+  ]
+}
