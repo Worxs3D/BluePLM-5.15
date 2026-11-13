@@ -86,13 +86,19 @@ jobs:
   # Coverage is measured on the Linux leg only (one report is enough, and v8 coverage slows the
   # run). It is reported, not gated: there is no threshold yet.
   test:
-    name: Test (${{ matrix.os }})
+    name: Test (${{ matrix.os }})${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+          # Split the slower Windows PGlite tests across runners with the rest of the suite.
+          - os: windows-latest
+            shard: '1/2'
+          - os: windows-latest
+            shard: '2/2'
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -119,7 +125,7 @@ jobs:
 
       - name: Test
         if: runner.os != 'Linux'
-        run: npm test
+        run: npm test -- --shard=${{ matrix.shard }}
 
       - name: Publish coverage summary
         if: runner.os == 'Linux' && always()
